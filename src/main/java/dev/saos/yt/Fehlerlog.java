@@ -50,7 +50,7 @@ final class Fehlerlog {
     static void ausnahme(Context c, String quelle, String wobei, Throwable t) {
         StringWriter s = new StringWriter();
         t.printStackTrace(new PrintWriter(s));
-        String spur = s.toString();
+        String spur = s.toString().replace("\t", "");
         if (spur.length() > 4000) spur = spur.substring(0, 4000) + "\n  …";
         schreiben(c, quelle, wobei + ": " + spur.replace("\n", "\n    "));
     }

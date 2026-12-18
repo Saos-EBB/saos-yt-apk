@@ -16,6 +16,20 @@
     <td align="center"><sub>Seek + GO · Spulen + GO</sub></td>
     <td align="center"><sub>Range · Bereich</sub></td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/video-hochformat.png" width="240" alt="Video mode: picture on top, queue and ring below"></td>
+    <td align="center" colspan="2"><img src="docs/screenshots/video-querformat.png" width="490" alt="Landscape full screen with half a ring in the corner"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Video · Videomodus</sub></td>
+    <td align="center" colspan="2"><sub>Full screen · Vollbild</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/fehlerlog.png" width="240" alt="Error log with share and clear"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Error log · Fehlerlog</sub></td>
+  </tr>
 </table>
 
 ---

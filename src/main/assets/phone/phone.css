@@ -210,9 +210,9 @@ body.phone #motor { width: 160px; height: 90px; }
 #d.kino .phkopf, #d.kino .reiter, #d.kino .seite, #d.kino .titelzeile, #d.kino .vidzeit { display: none !important; }
 #d.kino .vid { position: fixed; inset: 0; max-height: none; aspect-ratio: auto; z-index: 0; }
 #d.kino .vidleiste { top: var(--a3); bottom: auto; justify-content: flex-end; padding-right: var(--a4); transition: opacity .25s; }
-#d.kino .steuer { position: fixed; right: 0; bottom: 0; z-index: 3; height: calc(var(--ring) / 2 + 24px); width: calc(var(--ring) / 2 + 150px);
+#d.kino .steuer { position: fixed; right: 0; bottom: 0; z-index: 3; height: calc(var(--ring) * 0.7 + 24px); width: calc(var(--ring) * 0.8 + 150px);
                   border-top: 0; background: none; --ring: min(260px, 60vh); transition: opacity .25s; }
-#d.kino .ring { left: auto; right: calc(var(--ring) / -2); top: 24px; transform: none; opacity: .85; }
+#d.kino .ring { left: auto; right: calc(var(--ring) * -0.3); top: 24px; transform: none; opacity: .85; }   /* Mitte 20 % vom Eck: ▶ erreichbar */
 #d.kino .modus { top: 0; left: 0; right: var(--a3); justify-content: flex-end; color: #fff; text-shadow: 0 1px 3px #000; }
 #d.kino .seitenk { top: auto; bottom: var(--a3); background: rgba(0,0,0,.55) !important; }
 #d.kino .seitenk.l { left: 0; } #d.kino .seitenk.r { left: 60px; right: auto; }
@@ -235,5 +235,5 @@ body.phone #motor { width: 160px; height: 90px; }
 
 /* Fehlerlog */
 .fehlertext { margin: 0; padding: var(--a2); max-height: 55vh; overflow: auto; border-radius: 12px; background: var(--grund);
-              font: var(--s1)/1.5 var(--mono); color: var(--leise); white-space: pre-wrap; word-break: break-word;
+              font: var(--s1)/1.5 var(--mono); color: var(--leise); white-space: pre-wrap; word-break: break-all;
               user-select: text; -webkit-user-select: text; }

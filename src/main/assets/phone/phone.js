@@ -810,9 +810,10 @@
     if (el && el.parentNode !== vidHalter) vidHalter.replaceChildren(el);
     else if (!el && vidHalter.firstChild) vidHalter.replaceChildren();
     const pz = videoProzent.id === e?.id ? ` ${Math.round(videoProzent.p * 100)} %` : "";
-    const txt = el ? "" : z.videoWartet ? `video lädt …${pz}` : "nur ton";
-    if (vidLaedt.textContent !== txt) {
-      vidLaedt.textContent = txt;
+    const txt = el ? "" : z.videoWartet ? `video lädt …${pz}` : z.spielt ? "nur ton" : "";
+    if (vidLaedt.textContent !== txt) vidLaedt.textContent = txt;
+    if (vidBox.dataset.id !== (e?.id || "")) {           // Vorschaubild, bis das Video läuft
+      vidBox.dataset.id = e?.id || "";
       vidBox.style.setProperty("--poster", e ? `url(https://i.ytimg.com/vi/${e.id}/hqdefault.jpg)` : "none");
     }
     const zt = `${fmt(zeig * d)} / ${fmt(d)}`;
@@ -858,7 +859,7 @@
   window.addEventListener("message", ev => {
     if (ev.source !== window || ev.data?.saosBass !== "antwort" || typeof ev.data.fehlerlog !== "string") return;
     const eintraege = ev.data.fehlerlog.split(/\n(?=\d{4}-\d\d-\d\d \d\d:\d\d:\d\d  \[)/).filter(x => x.trim()).reverse();
-    const text = eintraege.slice(0, 150).join("\n");
+    const text = eintraege.slice(0, 150).join("\n").replace(/\n[ \t]+at /g, "\n  at ");   // Stacktrace kompakt
     blattZeigen(eintraege.length ? `fehlerlog · ${eintraege.length} einträge` : "fehlerlog",
       eintraege.length ? h("pre.fehlertext", {}, text) : h("div.bnotiz", {}, "keine fehler bisher"),
       h("div.bnotiz.mono", {}, "datei: Android/data/dev.saos.yt/files/fehlerlog.txt"),
