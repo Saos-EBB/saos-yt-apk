@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Holt app.js/app.css der Desktop-Kachel nach kachel/ (Quelle: hyperland-new/apps/yt-skin, sonst $1).
+# app.js ist Desktop und Handy gemeinsam; Handy-Teile hängen an window.saosYtQuelle und stören den Desktop nicht.
+set -eu
+cd "$(dirname "$0")"
+quelle=${1:-$HOME/dev/hyperland-new/apps/yt-skin}
+cp "$quelle/app.js" "$quelle/app.css" kachel/
+git --no-pager diff --stat -- kachel/ || true

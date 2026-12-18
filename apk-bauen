@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Baut die SAOS-YT-APK und legt sie als saos-yt.apk hierher. Mit --install spielt adb sie direkt aufs Handy.
+# SDK: ANDROID_HOME oder ~/Android/Sdk
+set -eu
+cd "$(dirname "$0")"
+export ANDROID_HOME=${ANDROID_HOME:-$HOME/Android/Sdk}
+./gradlew -q assembleRelease
+cp build/outputs/apk/release/*-release.apk saos-yt.apk
+echo "$PWD/saos-yt.apk"
+if [ "${1:-}" = --install ]; then
+  adb=$(command -v adb || echo "$ANDROID_HOME/platform-tools/adb")
+  "$adb" install -r saos-yt.apk
+fi
