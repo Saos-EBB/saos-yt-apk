@@ -232,3 +232,8 @@ body.phone #motor { width: 160px; height: 90px; }
 /* Titel-Lauf: phone.js schiebt .lauf per transform, wenn der Titel nicht passt */
 .tt1 .lauf { display: inline-block; white-space: nowrap; }
 .tt2:not(:empty) + .tzeit::before { content: "· "; }
+
+/* Fehlerlog */
+.fehlertext { margin: 0; padding: var(--a2); max-height: 55vh; overflow: auto; border-radius: 12px; background: var(--grund);
+              font: var(--s1)/1.5 var(--mono); color: var(--leise); white-space: pre-wrap; word-break: break-word;
+              user-select: text; -webkit-user-select: text; }

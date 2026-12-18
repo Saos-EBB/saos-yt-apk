@@ -53,6 +53,7 @@ final class Konto {
     }
 
     private static void melden(String token, String fehler) {
+        if (token == null && fehler != null) Fehlerlog.schreiben(MainActivity.jetzt, "sync", fehler);
         try {
             JSONObject o = new JSONObject().put("sync", true);
             if (token != null) o.put("token", token);

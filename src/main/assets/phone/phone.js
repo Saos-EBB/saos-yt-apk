@@ -523,6 +523,7 @@
       window.saosHaptik ? punkt(`♪  ring-ton: ${window.saosHaptik.ton ? "an → aus" : "aus → an"}`, () => { window.saosHaptik.ton = !window.saosHaptik.ton; }) : null,
       window.saosHaptik ? punkt(`≋  ring-haptik: ${window.saosHaptik.fuehlen ? "an → aus" : "aus → an"}`, () => { window.saosHaptik.fuehlen = !window.saosHaptik.fuehlen; }) : null,
       punkt("↺  neu laden", () => location.reload()),
+      punkt("⚠  fehlerlog", () => P.senden?.({ cmd: "fehlerlog" })),
       h("div.bnotiz.mono", {}, "downloads: Android/data/dev.saos.yt/files/Music/YT"));
   }
   // ---------- Inhalte ----------
@@ -762,10 +763,12 @@
   }
   wecken();
 
-  // Meldungen von app.js als Toast
+  // Meldungen von app.js als Toast; Fehlschläge zusätzlich ins Fehlerlog
+  const FEHLER = /fehl|fehler|nicht abspielbar|keine verbindung|zu langsam|nur den ton|über youtube/i;
   let letzte = "";
   setInterval(() => {
     const s = Z().status || "";
+    if (s && s !== letzte && FEHLER.test(s)) P.senden?.({ cmd: "fehler", quelle: "player", text: s });
     if (s && s !== letzte) { toast.textContent = s; toast.classList.add("zeigt"); clearTimeout(toast._u); toast._u = setTimeout(() => toast.classList.remove("zeigt"), 2600); }
     letzte = s;
   }, 250);
@@ -848,6 +851,20 @@
     if (ev.data.videofortschritt) { videoProzent.id = ev.data.videofortschritt; videoProzent.p = +ev.data.p || 0; return; }
     if (typeof ev.data.pip !== "boolean") return;
     imPip = ev.data.pip; root.classList.toggle("pip", imPip);
+  });
+
+  // ---------- Fehlerlog (Fehlerlog.java) ----------
+  // Antwort auf cmd „fehlerlog“: neueste Einträge oben, höchstens 150. Teilen = Android-Teilen-Dialog.
+  window.addEventListener("message", ev => {
+    if (ev.source !== window || ev.data?.saosBass !== "antwort" || typeof ev.data.fehlerlog !== "string") return;
+    const eintraege = ev.data.fehlerlog.split(/\n(?=\d{4}-\d\d-\d\d \d\d:\d\d:\d\d  \[)/).filter(x => x.trim()).reverse();
+    const text = eintraege.slice(0, 150).join("\n");
+    blattZeigen(eintraege.length ? `fehlerlog · ${eintraege.length} einträge` : "fehlerlog",
+      eintraege.length ? h("pre.fehlertext", {}, text) : h("div.bnotiz", {}, "keine fehler bisher"),
+      h("div.bnotiz.mono", {}, "datei: Android/data/dev.saos.yt/files/fehlerlog.txt"),
+      eintraege.length ? h("div.paar", {},
+        punkt("teilen", () => P.senden?.({ cmd: "fehlerlogteilen" })),
+        punkt("leeren", () => P.senden?.({ cmd: "fehlerlogleeren" }), { gefahr: true, zweimal: true, bleibt: true })) : null);
   });
 
   zeichnen(true);

@@ -45,6 +45,16 @@ window.addEventListener("message", ev => {
   // queue (Offline-Start am Desktop) und log gibt es am Handy nicht
 });
 
+// ---------- Fehlerlog ----------
+// JS-Fehler im Hauptfenster (app.js, phone.js, listen.js …) gehen ins Fehlerlog der App (Fehlerlog.java).
+// YouTube-iframes laufen in eigenen Fenstern und landen hier nicht.
+const fehlerMelden = (art, f) => {
+  const text = `${art}: ${f?.stack || f?.message || f}`.slice(0, 2000);
+  senden({ cmd: "fehler", quelle: "js", text });
+};
+window.addEventListener("error", ev => fehlerMelden("fehler", ev.error || `${ev.message} @${ev.filename || "?"}:${ev.lineno}:${ev.colno}`));
+window.addEventListener("unhandledrejection", ev => fehlerMelden("promise", ev.reason));
+
 // ---------- Medientasten ----------
 const medien = {};
 try {

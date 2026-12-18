@@ -69,6 +69,7 @@ final class Laden {
                 }
                 MainActivity.anSeite(new JSONObject().put("geladen", key).put("titel", titel));
             } catch (Exception e) {
+                Fehlerlog.ausnahme(c, "laden", key, e);
                 String f = e.getClass().getSimpleName() + (e.getMessage() == null ? "" : ": " + e.getMessage());
                 try { MainActivity.anSeite(new JSONObject().put("ladefehler", key).put("fehler", f.length() > 200 ? f.substring(0, 200) : f)); }
                 catch (Exception ignored) { }
@@ -90,6 +91,7 @@ final class Laden {
                 Lokal.listeSchreiben(c);
                 MainActivity.anSeite(new JSONObject().put("gecacht", id));
             } catch (Exception e) {
+                Fehlerlog.ausnahme(c, "cache", id, e);
                 String f = e.getClass().getSimpleName() + (e.getMessage() == null ? "" : ": " + e.getMessage());
                 try { MainActivity.anSeite(new JSONObject().put("cachefehler", id).put("fehler", f.length() > 200 ? f.substring(0, 200) : f)); }
                 catch (Exception ignored) { }
@@ -115,6 +117,7 @@ final class Laden {
                 Lokal.listeSchreiben(c);
                 MainActivity.anSeite(new JSONObject().put("videogecacht", id));
             } catch (Exception e) {
+                Fehlerlog.ausnahme(c, "video", id, e);
                 String f = e.getClass().getSimpleName() + (e.getMessage() == null ? "" : ": " + e.getMessage());
                 try { MainActivity.anSeite(new JSONObject().put("videofehler", id).put("fehler", f.length() > 200 ? f.substring(0, 200) : f)); }
                 catch (Exception ignored) { }

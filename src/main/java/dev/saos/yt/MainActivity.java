@@ -69,6 +69,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         jetzt = this;
+        Fehlerlog.abstuerzeFangen(this);
         audio = getSystemService(AudioManager.class);
         web = new SaosWebView(this);
         web.setBackgroundColor(Color.parseColor("#0b0b0d"));
@@ -138,6 +139,8 @@ public class MainActivity extends Activity {
 
             @Override
             public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                Fehlerlog.schreiben(MainActivity.this, "renderer", d.didCrash() ? "webview-renderer abgestürzt, seite neu geladen"
+                        : "webview-renderer vom system beendet (speicher), seite neu geladen");
                 recreate();          // Renderer abgestürzt oder vom System beendet: Seite neu, Queue liegt in localStorage
                 return true;
             }
@@ -208,6 +211,19 @@ public class MainActivity extends Activity {
                     break;
                 case "pip":
                     if (video) enterPictureInPictureMode(pipDaten());
+                    break;
+                case "fehler":
+                    Fehlerlog.schreiben(this, m.optString("quelle", "js"), m.optString("text"));
+                    break;
+                case "fehlerlog":
+                    anSeite(new JSONObject().put("fehlerlog", Fehlerlog.lesen(this)));
+                    break;
+                case "fehlerlogleeren":
+                    Fehlerlog.leeren(this);
+                    anSeite(new JSONObject().put("fehlerlog", ""));
+                    break;
+                case "fehlerlogteilen":
+                    Fehlerlog.teilen(this);
                     break;
                 case "haptik":
                     Haptik.spueren(web, m.optString("art"), m.optDouble("s", 0.5));
