@@ -222,10 +222,13 @@ final class Lokal {
             h.put("Content-Range", "bytes " + a + "-" + b + "/" + len);
         }
         h.put("Content-Length", String.valueOf(b - a + 1));
-        InputStream in = new FileInputStream(f);
-        long rest = a;
-        while (rest > 0) { long n = in.skip(rest); if (n <= 0) break; rest -= n; }
-        return new WebResourceResponse(mime, null, teil ? 206 : 200, teil ? "Partial Content" : "OK", h, begrenzt(in, b - a + 1));
+        // WebView springt bei „bytes=N-…“ selbst an N (überspringt im Strom): dann ab Dateianfang liefern, sonst
+        // wird doppelt übersprungen und alles hinter der Dateimitte scheitert (Video mit moov am Ende lädt nie).
+        boolean webviewSpringt = teil && !m.group(1).isEmpty();
+        FileInputStream in = new FileInputStream(f);
+        if (!webviewSpringt) in.getChannel().position(a);
+        return new WebResourceResponse(mime, null, teil ? 206 : 200, teil ? "Partial Content" : "OK", h,
+                begrenzt(in, webviewSpringt ? b + 1 : b - a + 1));
     }
 
     private static InputStream begrenzt(InputStream in, long n) {
@@ -238,6 +241,8 @@ final class Lokal {
                 if (x > 0) rest -= x;
                 return x;
             }
+            // WebView leitet daraus einen eigenen Content-Length ab; 0 (Standard) widerspricht unserem → Chromium bricht ab
+            @Override public int available() { return (int) Math.min(rest, Integer.MAX_VALUE); }
             @Override public void close() throws IOException { in.close(); }
         };
     }

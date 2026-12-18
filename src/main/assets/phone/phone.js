@@ -641,6 +641,8 @@
   let bald = 0;
   const zeichnenBald = () => { clearTimeout(bald); bald = setTimeout(() => zeichnen(true), 80); };
   setInterval(() => zeichnen(false), 300);
+  // Videozustand auch bei aus-geschaltetem Bildschirm melden (frame läuft dann nicht): Bild im Bild, Drehen
+  setInterval(() => { if (!document.hidden) return; const z = Z(), e = z.queue[z.ix]; videoFrame(z, e, 0, 1); }, 1000);
 
   // Pro Frame: Zeit, Fortschritt, Ring
   const VERLAUF = ["#ff3b5c", "#ff4fa3", "#a05aff", "#4f7bff"];

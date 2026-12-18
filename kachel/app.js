@@ -525,7 +525,8 @@
     return l.find(f => f.b === null && !f.cache) || l.find(f => f.b === null) || l.find(f => f.a <= e.von + 1 && f.b >= (e.bis || e.len) - 1) || null;
   }
   // Handy: Einträge mit video:true spielen als Video (Bild + Ton als MP4 im Zwischenspeicher), nie über das /watch-iframe
-  const videoDatei = e => (Q && e.video && lokalVideo.get(e.id)) || null;
+  const videoKaputt = new Set();                           // MP4 ließ sich nicht abspielen: in dieser Sitzung nur Ton
+  const videoDatei = e => (Q && e.video && !videoKaputt.has(e.id) && lokalVideo.get(e.id)) || null;
   const slotDatei = e => (Q && e.video ? videoDatei(e) : lokalDatei(e));
   // Sieht für den Rest aus wie das <video> im iframe; Zeiten relativ zum ganzen Track (Ausschnitt-Datei beginnt bei off)
   class LokalVideo {
@@ -558,8 +559,8 @@
       this.el.addEventListener("error", () => {
         if (this.fremd) return;
         this.fremd = true;
-        if (f.video) lokalVideo.delete(e.id); else lokal.set(e.id, (lokal.get(e.id) || []).filter(x => x.datei !== f.datei));
-        melden(`lokal nicht abspielbar, nehme youtube: ${f.datei}`);
+        if (f.video) { lokalVideo.delete(e.id); videoKaputt.add(e.id); melden("video nicht abspielbar · spiele nur den ton"); }
+        else { lokal.set(e.id, (lokal.get(e.id) || []).filter(x => x.datei !== f.datei)); melden(`lokal nicht abspielbar, nehme youtube: ${f.datei}`); }
         if (S.aktiv === this) spielenAb(S.ix);
         else if (S.vor === this) { S.vor = null; this.weg(); vorladen(); }
       });
@@ -618,6 +619,7 @@
     weg() { this.fremd = true; clearTimeout(this.uhr); }
   }
   const neuerSlot = (e, nurTon) => {
+    if (Q && e.video && videoKaputt.has(e.id)) nurTon = true;
     const f = Q && e.video && !nurTon ? videoDatei(e) : lokalDatei(e);
     return f ? new LokalSlot(e, f) : Q ? new WarteSlot(e, nurTon) : new Slot(e);
   };
