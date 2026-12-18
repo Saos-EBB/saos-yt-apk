@@ -112,7 +112,7 @@ targetSdk 36. JetBrains Mono is bundled if installed on the build machine, other
 | `src/main/java/dev/saos/yt/` | Android shell: `MainActivity` (WebView, bridge, rotation, picture-in-picture), `Wiedergabe` (MediaSession, notification, lock screen), `Laden` (downloads + cache via NewPipe Extractor, video mux), `Lokal` (local files, cache, local file server), `Konto` (token for sync), `Haptik` (ring vibration), `Fehlerlog` (error log) |
 | `src/main/assets/phone/` | Phone UI `phone.js` / `phone.css`, ring feel `haptik.js`, playlist sync `listen.js`, ad removal `werbefrei.js`, bridge + bass + error capture `vorher.js` |
 | `kachel/` | `app.js` / `app.css` shared with the desktop tile (queue, favs, timestamps, loop, bass, player) |
-| `mockups/` | HTML design drafts (ring, bottom area, video mode) |
+| `mockups/` | HTML design draft of the video mode (older drafts are in the git history) |
 | `docs/screenshots/` | Screenshots for this README |
 
 `kachel/` is a copy of the desktop tile's files. `app.js` is shared between desktop and phone; phone-only parts hook in
@@ -199,7 +199,7 @@ App die System-Monoschrift.
 | `src/main/java/dev/saos/yt/` | Android-Hülle: `MainActivity` (WebView, Brücke, Drehen, Bild im Bild), `Wiedergabe` (MediaSession, Benachrichtigung, Sperrbildschirm), `Laden` (Downloads + Zwischenspeicher über NewPipe Extractor, Video-Mux), `Lokal` (lokale Dateien, Zwischenspeicher, lokaler Dateiserver), `Konto` (Token für den Sync), `Haptik` (Ring-Vibration), `Fehlerlog` |
 | `src/main/assets/phone/` | Handy-Oberfläche `phone.js` / `phone.css`, Ring-Gefühl `haptik.js`, Playlist-Sync `listen.js`, Werbung raus `werbefrei.js`, Brücke + Bass + Fehler abfangen `vorher.js` |
 | `kachel/` | `app.js` / `app.css`, gemeinsam mit der Desktop-Kachel (Queue, Favs, Timestamps, Loop, Bass, Player) |
-| `mockups/` | HTML-Entwürfe (Ring, unterer Bereich, Videomodus) |
+| `mockups/` | HTML-Entwurf des Videomodus (ältere Entwürfe im Git-Verlauf) |
 | `docs/screenshots/` | Screenshots für diese README |
 
 `kachel/` ist eine Kopie der Dateien der Desktop-Kachel. `app.js` ist Desktop und Handy gemeinsam; Handy-Teile hängen an

@@ -1,9 +1,9 @@
-// SAOS YT am Handy – Oberfläche nach Kevins Skizze (mockups/skizze.html) über app.js.
+// SAOS YT am Handy – eigene Oberfläche über app.js (ältere Entwürfe unter mockups/ im Git-Verlauf).
 // app.js läuft unsichtbar weiter (Wiedergabe, Queue, Listen, Downloads); bedient wird es über window.saosYtApi.
 //
 // Aufbau: oben Menü-Knopf + Suche · bei Video das Bild (mockups/video.html, A) · Mitte Anzeige (Bibliothek, Liste, Suche,
-// Queue, jetzt läuft) · unten „Plattenteller“ (mockups/unten4.html, 3): Titelzeile mit Zeit und ▣ EQ ↓ ♥, ⏮ ⏭ seitlich,
-// großer Ring mit ▶ in der Mitte. Startansicht = Bibliothek mit Reitern favs · queue · downloads · listen (ring2.html, B).
+// Queue, jetzt läuft) · unten „Plattenteller“: Titelzeile mit Zeit und ▣ EQ ↓ ♥, ⏮ ⏭ seitlich,
+// großer Ring mit ▶ in der Mitte. Startansicht = Bibliothek mit Reitern favs · queue · downloads · listen.
 // Der Daumen bleibt unten (außer zum Tippen von Text):
 //   Ring drehen      = Markierung durch das Angezeigte bewegen (Modus „wählen“/„queue“) bzw. spulen (Modus „spulen“)
 //   Ring antippen    = Modus wechseln: wählen → spulen → queue · schnell drehen = Schwung, läuft nach
@@ -89,7 +89,7 @@
   icon(kopf.querySelector(".lupe"), "suche");
   const seite = h("main.seite");
   const toast = h("div.toast");
-  // Steuerbereich „Plattenteller“ (mockups/unten4.html, Variante 3):
+  // Steuerbereich „Plattenteller“:
   // Titelzeile mit EQ ↓ ♥ · Modus · großer Ring, der halb vom unteren Rand ins Bild ragt, ▶ in seiner Mitte · ⏮ ⏭ seitlich
   const tT1 = h("span.tt1", {}, h("span.lauf")), tT2 = h("span.tt2"), tZeit = h("span.mono.tzeit");
   const tTitel = h("button.ttitel", { onclick: () => zeige("jetzt") }, tT1, h("span.tzeile", {}, tT2, tZeit));
