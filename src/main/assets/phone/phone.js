@@ -63,6 +63,11 @@
     go: '<text x="12" y="16.5" text-anchor="middle" font-size="11" font-weight="800" fill="currentColor" font-family="sans-serif">GO</text>',
     ok: '<path d="M5 12.5l4.5 4.5L19 7.5" ' + SK + '/>',
     los: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/><circle cx="4" cy="12" r="2" fill="currentColor"/>',
+    video: '<rect x="3" y="6" width="13" height="12" rx="2.5" ' + SK + '/><path d="M16 10.5 21 7.5v9l-5-3z" fill="currentColor"/>',
+    videoan: '<rect x="3" y="6" width="13" height="12" rx="2.5" fill="currentColor"/><path d="M16 10.5 21 7.5v9l-5-3z" fill="currentColor"/>',
+    pip: '<rect x="3" y="5" width="18" height="14" rx="2.5" ' + SK + '/><rect x="12" y="12" width="7" height="5" rx="1" fill="currentColor"/>',
+    voll: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" ' + SK + '/>',
+    klein: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" ' + SK + '/>',
   };
   const icon = (el, n) => { if (el.dataset.icon === n) return; el.dataset.icon = n; el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`; };
   const meldung = t => P.senden?.({ cmd: "notiz", text: t });
@@ -81,6 +86,7 @@
   // Titelzeile mit EQ ↓ ♥ · Modus · großer Ring, der halb vom unteren Rand ins Bild ragt, ▶ in seiner Mitte · ⏮ ⏭ seitlich
   const tT1 = h("span.tt1"), tT2 = h("span.tt2"), tZeit = h("span.mono.tzeit");
   const tTitel = h("button.ttitel", { onclick: () => zeige("jetzt") }, tT1, h("span.tzeile", {}, tT2, tZeit));
+  const kVid = knopf("video", "video an/aus", () => A.videoUmschalten(), ".rb");
   const kEQ = knopf("eq", "bass an/aus", () => A.bass(), ".rb");
   const kLaden = knopf("laden", "laden", () => aufZiel(v => A.laden(v)), ".rb");
   const kFav = knopf("fav", "fav", () => aufZiel(v => A.fav(v)), ".rb");
@@ -89,7 +95,7 @@
   icon(kLos, "play");
   const ring = h("div.ring", {}, ringCv, kLos);
   const ringLabel = h("span"), modusZeile = h("div.modus.mono", {}, ringLabel);
-  const steuer = h("section.steuer", {}, h("div.titelzeile", {}, tTitel, kEQ, kLaden, kFav), modusZeile, ring, kPrev, kNext);
+  const steuer = h("section.steuer", {}, h("div.titelzeile", {}, tTitel, kVid, kEQ, kLaden, kFav), modusZeile, ring, kPrev, kNext);
   const decke = h("div.decke", { onclick: () => blattZu() });
   const blatt = h("div.blatt");
   // Reiter der Bibliothek (nur auf der Startansicht)
@@ -102,7 +108,14 @@
     mark = -1; zeichnen(true); seite.scrollTop = 0;
     reiterLeiste.querySelector(`[data-r="${r}"]`)?.scrollIntoView({ inline: "nearest", block: "nearest" });
   }
-  const root = h("div#d", {}, kopf, reiterLeiste, seite, steuer, toast, decke, blatt);
+  // Videomodus (mockups/video.html, Variante A): Bild 16:9 oben, darunter alles wie gewohnt. Quer = Vollbild mit
+  // halbem Ring rechts unten (blendet nach 3 s aus), Bild im Bild über die App (MainActivity). Das <video> gehört app.js
+  // (LokalSlot, lokale MP4 aus dem Zwischenspeicher, nie das /watch-iframe) und wird hier nur eingehängt.
+  const vidHalter = h("div.vidhalter"), vidLaedt = h("div.vidlaedt.mono"), vidZeit = h("span.mono.vidzeit"), vidBalken = h("div.vidbalken", {}, h("i"));
+  const kPip = knopf("pip", "bild im bild", () => P.senden?.({ cmd: "pip" }), ".vbt");
+  const kVoll = knopf("voll", "vollbild", () => querSetzen(!root.classList.contains("kino")), ".vbt");
+  const vidBox = h("div.vid", {}, vidHalter, vidLaedt, h("div.vidleiste", {}, vidZeit, kPip, kVoll), vidBalken);
+  const root = h("div#d", {}, kopf, vidBox, reiterLeiste, seite, steuer, toast, decke, blatt);
   document.body.append(root);
   root.addEventListener("keydown", ev => ev.stopPropagation());   // eigene Felder lösen keine app.js-Tasten aus
 
@@ -132,7 +145,9 @@
       : h("div.zeile.ziel", {}, cover(v), h("div.txt", {}, h("div.t", {}, v.t),
           h("div.k", {}, v.k ? `${v.k} · ` : "", h("span.mono", {}, bereichAnders ? `${fmt(v.von)}–${fmt(v.bis)}` : fmt(dauer(v))))),
           A.istFav(v) ? h("span.fav", {}, "♥") : null,
-          A.istLokal(v) ? h("span.dl", {}, "↓") : null);
+          A.istLokal(v) ? h("span.dl", {}, "↓") : null,
+          ctx.queue !== undefined && v.video ? h("span.vmark", { "aria-label": "video" }) : null);
+    el.querySelector(".vmark") && icon(el.querySelector(".vmark"), "video");
     if (ctx.queue !== undefined && ctx.queue === Z().ix) el.classList.add("laeuft");
     gesten(el, v, { ...ctx, karte });
     return el;
@@ -469,6 +484,8 @@
       q === undefined ? punkt("↧  hinten anhängen", () => A.anhaengen(v)) : null,
       punkt(fav ? "♡  aus favs" : "♥  in favs (+ laden)", () => A.fav(v)),
       A.istLokal(v) ? null : punkt("↓  laden", () => A.laden(v)),
+      q === undefined ? punkt("▣  als video spielen", () => A.spielen({ ...v, video: true }))
+        : punkt(z.queue[q]?.video ? "♪  nur ton" : "▣  als video", () => A.videoUmschalten(q)),
       punkt("[ ]  bereich (von – bis) …", () => bereichFuer(v, q)),
       punkt("→  zur yt-liste …", () => zurYtListe(v), { bleibt: true }),
       ctx.liste?.art === "t" && ctx.liste.id !== "musik" ? punkt("✕  aus der liste", () => A.ausTListe(ctx.liste.id, ctx.j), { gefahr: true }) : null,
@@ -589,7 +606,7 @@
   // ---------- Zeichnen ----------
   let sig = "";
   function signatur(z) {
-    return JSON.stringify([reiter, stapel.map(s => s.art + (s.l?.id || "")), z.ix, z.queue.map(e => e.eid + e.von + e.bis), z.spielt, z.loop, z.bass, z.lokal,
+    return JSON.stringify([reiter, stapel.map(s => s.art + (s.l?.id || "")), z.ix, z.queue.map(e => e.eid + e.von + e.bis + (e.video ? "v" : "")), z.spielt, z.loop, z.bass, z.lokal,
       z.tlisten.map(l => l.id + l.t + l.items.length), z.listen?.map(l => l.id + l.t + l.c), [...z.offen].map(([k, v]) => k + v.status + v.items.length),
       z.erg.length, z.suche, z.sucheStatus, z.stamps.length, !!z.stampAuf, window.saosYtQuelle?.stand?.()]);
   }
@@ -611,6 +628,7 @@
     const e = z.queue[z.ix];
     tT1.textContent = e ? e.t : "nichts läuft"; tT2.textContent = e ? (e.k || "") : "suchen und tippen";
     kEQ.classList.toggle("an", !!z.bass);
+    icon(kVid, e?.video ? "videoan" : "video"); kVid.classList.toggle("an", !!e?.video);
     const fav = e && A.istFav(e); icon(kFav, fav ? "favan" : "fav"); kFav.classList.toggle("an", !!fav);
     kLaden.classList.toggle("an", !!e && A.istLokal(e));
     root.classList.toggle("stamp-auf", !!z.stampAuf);
@@ -638,6 +656,7 @@
       else if (z.spielt && z.t >= bearb.len - 1.2) A.spulen(bearb.teil === "von" ? bearb.von : Math.max(bearb.von, bearb.bis - 4));
     }
     vorschauMalen(z);
+    videoFrame(z, e, zeig, d);
     const zt = e ? (z.laedt ? "lädt …" : z.werbung ? "werbung …" : `· ${fmt(zeig * d)} / ${fmt(d)}`) : "";
     if (tZeit.textContent !== zt) tZeit.textContent = zt;
     // Ring
@@ -698,6 +717,7 @@
   // ---------- Zurück-Taste (MainActivity fragt saosPhone.zurueck) ----------
   P.zurueck = () => {
     if (root.classList.contains("blatt-auf")) { blattZu(); return true; }
+    if (root.classList.contains("kino") && querGewollt) { querSetzen(false); return true; }
     if (bearb) { bereichAbbrechen(); return true; }
     if (spulOffen) { spulWeg(); return true; }
     if (mark >= 0) { markWeg(); ringAnzeigen(); return true; }
@@ -715,6 +735,60 @@
     if (j !== gemeldet || sprung) { gemeldet = j; P.senden?.({ ...s, pos }); }
     erwartet = { pos, ms: jetztMs };
   }, 500);
+
+  // ---------- Videomodus ----------
+  let videoGemeldet = null, querGewollt = false, ruhigUhr = 0, imPip = false;
+  const querMq = matchMedia("(orientation: landscape)");
+  function videoFrame(z, e, zeig, d) {
+    const an = !!e?.video, el = z.videoEl;
+    if (an !== videoGemeldet) {
+      videoGemeldet = an; P.senden?.({ cmd: "video", an });
+      root.classList.toggle("mit-video", an);
+      if (!an) { querGewollt = false; root.classList.remove("kino"); }
+      kinoPruefen();
+    }
+    if (!an) return;
+    if (el && el.parentNode !== vidHalter) vidHalter.replaceChildren(el);
+    else if (!el && vidHalter.firstChild) vidHalter.replaceChildren();
+    const txt = el ? "" : z.videoWartet ? "video lädt …" : "nur ton";
+    if (vidLaedt.textContent !== txt) {
+      vidLaedt.textContent = txt;
+      vidBox.style.setProperty("--poster", e ? `url(https://i.ytimg.com/vi/${e.id}/hqdefault.jpg)` : "none");
+    }
+    const zt = `${fmt(zeig * d)} / ${fmt(d)}`;
+    if (vidZeit.textContent !== zt) vidZeit.textContent = zt;
+    vidBalken.firstChild.style.transform = `scaleX(${zeig.toFixed(4)})`;
+  }
+  // Quer: von selbst (Handy gedreht) oder per Vollbild-Knopf (MainActivity dreht dann ins Querformat)
+  function querSetzen(an) {
+    querGewollt = an;
+    P.senden?.({ cmd: "video", an: !!videoGemeldet, quer: an });
+    kinoPruefen();
+  }
+  function kinoPruefen() {
+    const kino = !!videoGemeldet && (querMq.matches || querGewollt);
+    root.classList.toggle("kino", kino);
+    icon(kVoll, kino ? "klein" : "voll");
+    if (kino) aufwecken(); else root.classList.remove("ruhig");
+  }
+  querMq.addEventListener("change", kinoPruefen);
+  // Vollbild: Ring + Knöpfe blenden nach 3 s ohne Berührung aus, Tippen holt sie zurück
+  function aufwecken() {
+    root.classList.remove("ruhig"); clearTimeout(ruhigUhr);
+    ruhigUhr = setTimeout(() => { if (root.classList.contains("kino") && !zeitZug && !spulOffen) root.classList.add("ruhig"); }, 3000);
+  }
+  root.addEventListener("pointerdown", ev => {
+    if (!root.classList.contains("kino")) return;
+    const war = root.classList.contains("ruhig");
+    aufwecken();
+    if (war) { ev.stopPropagation(); ev.preventDefault(); }       // erstes Tippen weckt nur, löst nichts aus
+  }, true);
+  // Hochkant: Tippen aufs Bild = play/pause
+  vidHalter.addEventListener("click", () => { if (!root.classList.contains("kino")) { A.playPause(); zeichnenBald(); } });
+  window.addEventListener("message", ev => {
+    if (ev.source !== window || ev.data?.saosBass !== "antwort" || typeof ev.data.pip !== "boolean") return;
+    imPip = ev.data.pip; root.classList.toggle("pip", imPip);
+  });
 
   zeichnen(true);
   P.senden?.({ cmd: "hallo" });

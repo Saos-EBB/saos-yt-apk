@@ -2,9 +2,12 @@ package dev.saos.yt;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.PictureInPictureParams;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.media.AudioDeviceCallback;
 import android.media.AudioDeviceInfo;
@@ -14,7 +17,10 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Rational;
 import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.webkit.CookieManager;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
@@ -57,6 +63,7 @@ public class MainActivity extends Activity {
     private JavaScriptReplyProxy antwort;
     private Boolean kopfhoerer;
     private AudioManager audio;
+    private boolean video;          // läuft gerade ein Video (phone.js meldet „video“): Drehen + Bild-im-Bild frei
 
     @Override
     protected void onCreate(Bundle b) {
@@ -192,6 +199,15 @@ public class MainActivity extends Activity {
                 case "sync":
                     Konto.token(this);
                     break;
+                case "videocache":
+                    Laden.vorhaltenVideo(getApplicationContext(), m.optString("text"));
+                    break;
+                case "video":
+                    videoSetzen(m.optBoolean("an"), m.optBoolean("quer"));
+                    break;
+                case "pip":
+                    if (video) enterPictureInPictureMode(pipDaten());
+                    break;
                 case "zustand":
                     Wiedergabe.zustand(this, m.optBoolean("spielt"), m.optString("titel"), m.optString("kanal"),
                             m.optString("id"), m.optDouble("pos", 0), m.optDouble("len", 0));
@@ -223,6 +239,57 @@ public class MainActivity extends Activity {
         MainActivity a = jetzt;
         if (a == null) return;
         a.ui.post(() -> a.web.evaluateJavascript("window.saosPhone && saosPhone.medien(" + JSONObject.quote(aktion) + ")", null));
+    }
+
+    // ---------- Videomodus ----------
+    // Solange ein Video läuft: Handy quer = Vollbild (Leisten weg), Home/Wischen = Bild im Bild.
+    // Vollbild-Knopf (quer): Querformat erzwingen, bis er wieder gedrückt wird oder das Video endet.
+    private void videoSetzen(boolean an, boolean quer) {
+        video = an;
+        setRequestedOrientation(an && quer ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                : an ? ActivityInfo.SCREEN_ORIENTATION_FULL_USER : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        if (Build.VERSION.SDK_INT >= 26) setPictureInPictureParams(pipDaten());
+        leisten();
+    }
+
+    private PictureInPictureParams pipDaten() {
+        PictureInPictureParams.Builder b = new PictureInPictureParams.Builder().setAspectRatio(new Rational(16, 9));
+        if (Build.VERSION.SDK_INT >= 31) b.setAutoEnterEnabled(video).setSeamlessResizeEnabled(true);
+        return b.build();
+    }
+
+    private void leisten() {
+        boolean voll = video && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController w = getWindow().getInsetsController();
+            if (w == null) return;
+            if (voll) {
+                w.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                w.hide(WindowInsets.Type.systemBars());
+            } else w.show(WindowInsets.Type.systemBars());
+        } else {
+            //noinspection deprecation
+            getWindow().getDecorView().setSystemUiVisibility(voll ? View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE : 0);
+        }
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration c) {
+        super.onConfigurationChanged(c);
+        leisten();
+    }
+
+    @Override
+    protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        if (video && Build.VERSION.SDK_INT < 31) enterPictureInPictureMode(pipDaten());
+    }
+
+    @Override
+    public void onPictureInPictureModeChanged(boolean pip, Configuration c) {
+        super.onPictureInPictureModeChanged(pip, c);
+        try { anSeite(new JSONObject().put("pip", pip)); } catch (Exception ignored) { }
     }
 
     // Kopfhörer raus/rein (Klinke, USB, Bluetooth): app.js pausiert bzw. spielt weiter (kopfhoererWechsel)

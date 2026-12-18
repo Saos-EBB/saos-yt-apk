@@ -41,7 +41,7 @@ window.addEventListener("message", ev => {
     try { localStorage.setItem("saos-phone-bass", bass.an ? "1" : "0"); } catch {}
     bass.ketten.forEach(bassSetzen);
     antwort({ bass: bass.an });
-  } else if (cmd === "laden" || cmd === "notiz" || cmd === "cache") senden({ cmd, text });
+  } else if (cmd === "laden" || cmd === "notiz" || cmd === "cache" || cmd === "videocache") senden({ cmd, text });
   // queue (Offline-Start am Desktop) und log gibt es am Handy nicht
 });
 

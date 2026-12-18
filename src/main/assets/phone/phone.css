@@ -186,3 +186,41 @@ body.phone #motor { width: 160px; height: 90px; }
              box-shadow: 0 0 0 4px rgba(160,90,255,.45); text-decoration: none; }
 .vskala { display: flex; justify-content: space-between; font-size: var(--s1); color: var(--leise); white-space: pre; }
 .vhinweis { font-size: var(--s1); color: var(--leise); white-space: pre-line; margin-top: var(--a3); }
+
+/* ---------- Videomodus (mockups/video.html, Variante A) ---------- */
+.vid { display: none; flex: none; position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 40vh; background: #000 center / cover no-repeat;
+       background-image: var(--poster, none); overflow: hidden; }
+#d.mit-video .vid { display: block; }
+.vidhalter { position: absolute; inset: 0; }
+.vidhalter video { width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
+.vidlaedt { position: absolute; inset: 0; display: grid; place-items: center; font-size: var(--s2); color: #fff; text-shadow: 0 1px 3px #000;
+            background: rgba(0,0,0,.45); pointer-events: none; }
+.vidlaedt:empty { display: none; }
+.vidleiste { position: absolute; left: 0; right: 0; bottom: 6px; display: flex; align-items: center; gap: var(--a2); padding: 0 var(--a2) 0 var(--a3);
+             font-size: var(--s1); color: #fff; text-shadow: 0 1px 3px #000; pointer-events: none; }
+.vidzeit { flex: 1; }
+.vbt { pointer-events: auto; width: 44px; height: 44px; border-radius: 50% !important; background: rgba(0,0,0,.55) !important; display: grid; place-items: center; color: #fff !important; }
+.vbt svg { width: 22px !important; height: 22px !important; }
+.vidbalken { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255,255,255,.2); }
+.vidbalken i { position: absolute; inset: 0; background: var(--verlauf); transform-origin: left; transform: scaleX(0); }
+.zeile .vmark { color: var(--akzent); flex: none; }
+.zeile .vmark svg { width: 20px; height: 20px; }
+
+/* Quer = Kino: Bild auf ganzer Fläche, halber Ring rechts unten (rechter Daumen), Rest weg */
+#d.kino .phkopf, #d.kino .reiter, #d.kino .seite, #d.kino .titelzeile, #d.kino .vidzeit { display: none !important; }
+#d.kino .vid { position: fixed; inset: 0; max-height: none; aspect-ratio: auto; z-index: 0; }
+#d.kino .vidleiste { top: var(--a3); bottom: auto; justify-content: flex-end; padding-right: var(--a4); transition: opacity .25s; }
+#d.kino .steuer { position: fixed; right: 0; bottom: 0; z-index: 3; height: calc(var(--ring) / 2 + 24px); width: calc(var(--ring) / 2 + 150px);
+                  border-top: 0; background: none; --ring: min(260px, 60vh); transition: opacity .25s; }
+#d.kino .ring { left: auto; right: calc(var(--ring) / -2); top: 24px; transform: none; opacity: .85; }
+#d.kino .modus { top: 0; left: 0; right: var(--a3); justify-content: flex-end; color: #fff; text-shadow: 0 1px 3px #000; }
+#d.kino .seitenk { top: auto; bottom: var(--a3); background: rgba(0,0,0,.55) !important; }
+#d.kino .seitenk.l { left: 0; } #d.kino .seitenk.r { left: 60px; right: auto; }
+#d.kino .vorschau { top: 10vh !important; height: 60vh !important; left: 10vw; right: 10vw; border-radius: 24px; }
+#d.kino .toast { top: var(--a3); left: 25vw; right: 25vw; }
+#d.kino.ruhig .steuer, #d.kino.ruhig .vidleiste { opacity: 0; }
+
+/* Bild im Bild: nur das Video */
+#d.pip > :not(.vid) { display: none !important; }
+#d.pip .vid { position: fixed; inset: 0; max-height: none; aspect-ratio: auto; }
+#d.pip .vidleiste, #d.pip .vidbalken { display: none; }
