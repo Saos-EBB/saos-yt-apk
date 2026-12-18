@@ -100,7 +100,7 @@
   const ganz = v => (v.von || 0) < 2 && (!v.len || (v.bis || v.len) >= v.len - 2);
   const gleicherTrack = (x, v) => x.id === v.id && ((ganz(x) && ganz(v)) ||
     (Math.abs((x.von || 0) - (v.von || 0)) < 2 && Math.abs((x.bis || x.len || 0) - (v.bis || v.len || 0)) < 2));
-  const eintrag = v => ({ eid: neueId(), id: v.id, t: v.t, ...(v.ot ? { ot: v.ot } : {}), k: v.k || "", len: v.len || 0, von: v.von || 0, bis: v.bis || v.len || 0 });
+  const eintrag = v => ({ eid: neueId(), id: v.id, t: v.t, ...(v.ot ? { ot: v.ot } : {}), k: v.k || "", len: v.len || 0, von: v.von || 0, bis: v.bis || v.len || 0, ...(v.video ? { video: true } : {}) });
 
   // ---------- YouTube lesen ----------
   async function initialData(url) {
@@ -278,8 +278,16 @@
     if (ev.data.gecacht || ev.data.cachefehler) {
       const id = ev.data.gecacht || ev.data.cachefehler;
       cacheOffen.delete(id);
-      const warte = () => [S.aktiv, S.vor].filter(x => x instanceof WarteSlot && x.e.id === id);
+      const warte = () => [S.aktiv, S.vor].filter(x => x instanceof WarteSlot && x.e.id === id && !x.istVideo);
       if (ev.data.cachefehler) warte().forEach(x => x.ersetzen(`fehlgeschlagen (${ev.data.fehler || "?"})`));
+      else lokalLaden().then(() => warte().forEach(x => x.ersetzen("fertig")));
+      return;
+    }
+    if (ev.data.videogecacht || ev.data.videofehler) {      // Handy-Videomodus (Laden.vorhaltenVideo)
+      const id = ev.data.videogecacht || ev.data.videofehler;
+      videoOffen.delete(id);
+      const warte = () => [S.aktiv, S.vor].filter(x => x instanceof WarteSlot && x.e.id === id && x.istVideo);
+      if (ev.data.videofehler) warte().forEach(x => x.ersetzen(`video fehlgeschlagen (${ev.data.fehler || "?"})`));
       else lokalLaden().then(() => warte().forEach(x => x.ersetzen("fertig")));
       return;
     }
@@ -459,6 +467,7 @@
   // Schnittstelle wie Slot, daher mischen sich tab 1 / tab 2 beliebig. Ohne Datei bzw. im Userscript: YouTube wie bisher.
   const LOKAL = USERSCRIPT ? "" : document.documentElement.dataset.saosYtLokal || "";
   let lokal = new Map();                                   // Video-ID → [{datei, a, b}]: Ausschnitt a–b in s, b null = ganzer Track
+  let lokalVideo = new Map();                              // Handy-Videomodus: Video-ID → {datei, a: 0, b: null, video: true}
   async function lokalLaden() {
     if (!LOKAL) return;
     try {
@@ -473,7 +482,9 @@
         if (!m.has(x[1])) m.set(x[1], []);
         m.get(x[1]).push({ datei: d, a: 0, b: null, cache: true });
       }
-      lokal = m;
+      const mv = new Map();
+      for (const d of j.videos || []) { const x = /\[([A-Za-z0-9_-]{11})\]\.mp4$/.exec(d); if (x) mv.set(x[1], { datei: d, a: 0, b: null, video: true }); }
+      lokal = m; lokalVideo = mv;
       musikListe(j);
     } catch {}
   }
@@ -513,6 +524,10 @@
     const l = lokal.get(e.id); if (!l) return null;
     return l.find(f => f.b === null && !f.cache) || l.find(f => f.b === null) || l.find(f => f.a <= e.von + 1 && f.b >= (e.bis || e.len) - 1) || null;
   }
+  // Handy: Einträge mit video:true spielen als Video (Bild + Ton als MP4 im Zwischenspeicher), nie über das /watch-iframe
+  const videoKaputt = new Set();                           // MP4 ließ sich nicht abspielen: in dieser Sitzung nur Ton
+  const videoDatei = e => (Q && e.video && !videoKaputt.has(e.id) && lokalVideo.get(e.id)) || null;
+  const slotDatei = e => (Q && e.video ? videoDatei(e) : lokalDatei(e));
   // Sieht für den Rest aus wie das <video> im iframe; Zeiten relativ zum ganzen Track (Ausschnitt-Datei beginnt bei off)
   class LokalVideo {
     constructor(el, off) { this.el = el; this.off = off; }
@@ -529,50 +544,70 @@
       audio();
       this.e = e; this.lokal = f.datei; this.bereit = false; this.willSpielen = false; this.angehalten = false;
       this.werbung = false; this.kurzNachWerbung = false; this.fremd = false;
-      this.el = new Audio(); this.el.crossOrigin = "anonymous"; this.el.preload = "auto";   // CORS, sonst liefert WebAudio Stille
+      this.istVideo = !!f.video;
+      this.el = f.video ? Object.assign(document.createElement("video"), { playsInline: true }) : new Audio();
+      this.el.crossOrigin = "anonymous"; this.el.preload = "auto";   // CORS, sonst liefert WebAudio Stille
       this.video = new LokalVideo(this.el, f.a);
       this.gain = ctx.createGain(); this.gain.gain.value = 0; this.gain.connect(master);
       this.quelle = ctx.createMediaElementSource(this.el); this.quelle.connect(this.gain);
       this.el.addEventListener("loadedmetadata", () => {
-        this.video.currentTime = this.e.von; this.bereit = true;
+        this.video.currentTime = this.ab ?? this.e.von; this.bereit = true;
         if (this.willSpielen && !this.angehalten) this.el.play().catch(() => {});
       });
       this.el.addEventListener("ended", () => { if (S.aktiv === this && S.spielt) weiterSchalten(); });
       // Datei weg/kaputt: aus der Liste nehmen und über YouTube spielen
       this.el.addEventListener("error", () => {
         if (this.fremd) return;
-        this.fremd = true; lokal.set(e.id, (lokal.get(e.id) || []).filter(x => x.datei !== f.datei));
-        melden(`lokal nicht abspielbar, nehme youtube: ${f.datei}`);
+        this.fremd = true;
+        if (f.video) { lokalVideo.delete(e.id); videoKaputt.add(e.id); melden("video nicht abspielbar · spiele nur den ton"); }
+        else { lokal.set(e.id, (lokal.get(e.id) || []).filter(x => x.datei !== f.datei)); melden(`lokal nicht abspielbar, nehme youtube: ${f.datei}`); }
         if (S.aktiv === this) spielenAb(S.ix);
         else if (S.vor === this) { S.vor = null; this.weg(); vorladen(); }
       });
-      this.el.src = LOKAL + (f.cache ? "cache/" : "lokal/") + encodeURIComponent(f.datei);
+      this.el.src = LOKAL + (f.video ? "video/" : f.cache ? "cache/" : "lokal/") + encodeURIComponent(f.datei);
     }
     spielen() { this.willSpielen = true; this.angehalten = false; this.gain.gain.value = 1; if (ctx.state !== "running") ctx.resume(); if (this.bereit) this.el.play().catch(() => {}); }
     pause() { this.angehalten = true; this.el.pause(); }
     weiter() { this.angehalten = false; this.el.play().catch(() => {}); }
-    weg() { this.fremd = true; this.el.pause(); this.el.removeAttribute("src"); this.el.load(); try { this.quelle.disconnect(); this.gain.disconnect(); } catch {} }
+    weg() { this.fremd = true; this.el.pause(); this.el.removeAttribute("src"); this.el.load(); this.el.remove(); try { this.quelle.disconnect(); this.gain.disconnect(); } catch {} }
   }
   // Handy (Q): erst laden, dann spielen. Ohne Datei wartet ein WarteSlot, bis der Titel im Zwischenspeicher liegt
   // ({gecacht}), und wird dann zum LokalSlot. Scheitert das Laden oder dauert es länger als WARTEN: YouTube-Stream.
-  const WARTEN = 15000, cacheOffen = new Set();
+  const WARTEN = 15000, WARTEN_VIDEO = 180000, cacheOffen = new Set(), videoOffen = new Set();
   function vorhalten(e) {
     if (!Q || !e || lokalDatei(e) || cacheOffen.has(e.id)) return;
     cacheOffen.add(e.id);
     window.postMessage({ saosBass: "befehl", cmd: "cache", text: e.id }, location.origin);
   }
+  function vorhaltenVideo(e) {
+    if (!Q || !e?.video || videoDatei(e) || videoOffen.has(e.id)) return;
+    videoOffen.add(e.id);
+    window.postMessage({ saosBass: "befehl", cmd: "videocache", text: e.id }, location.origin);
+  }
+  // Video: wartet auf {videogecacht}. Klappt das nicht, spielt der Eintrag als Musik weiter (nie als Stream-Video).
   class WarteSlot {
-    constructor(e) {
+    constructor(e, nurTon) {
       this.e = e; this.bereit = false; this.video = null; this.lokal = null; this.warte = true;
       this.werbung = false; this.kurzNachWerbung = false; this.fremd = false; this.willSpielen = false;
-      vorhalten(e);
-      this.uhr = setTimeout(() => this.ersetzen("zu langsam"), WARTEN);
+      this.istVideo = !nurTon && !!(Q && e.video);
+      if (this.istVideo) vorhaltenVideo(e);
+      vorhalten(e);                                          // Ton immer mit: Rückfall, falls das Video nicht klappt
+      this.uhr = setTimeout(() => this.ersetzen("zu langsam"), this.istVideo ? WARTEN_VIDEO : WARTEN);
     }
     ersetzen(grund) {
       if (this.fremd) return;
       this.fremd = true; clearTimeout(this.uhr);
-      const f = lokalDatei(this.e), neu = f ? new LokalSlot(this.e, f) : new Slot(this.e);
-      if (!f) melden(`laden ${grund} · spiele über youtube`);
+      let neu;
+      if (this.istVideo) {
+        const v = videoDatei(this.e);
+        neu = v ? new LokalSlot(this.e, v) : neuerSlot(this.e, true);
+        if (!v) melden(`${grund} · spiele nur den ton`);
+      } else {
+        const f = lokalDatei(this.e);
+        neu = f ? new LokalSlot(this.e, f) : new Slot(this.e);
+        if (!f) melden(`laden ${grund} · spiele über youtube`);
+      }
+      if (this.ab !== undefined) neu.ab = this.ab;
       if (S.aktiv === this) { S.aktiv = neu; if (this.willSpielen) neu.spielen(); }
       else if (S.vor === this) S.vor = neu;
       else neu.weg();
@@ -583,7 +618,11 @@
     weiter() { this.willSpielen = true; }
     weg() { this.fremd = true; clearTimeout(this.uhr); }
   }
-  const neuerSlot = e => { const f = lokalDatei(e); return f ? new LokalSlot(e, f) : Q ? new WarteSlot(e) : new Slot(e); };
+  const neuerSlot = (e, nurTon) => {
+    if (Q && e.video && videoKaputt.has(e.id)) nurTon = true;
+    const f = Q && e.video && !nurTon ? videoDatei(e) : lokalDatei(e);
+    return f ? new LokalSlot(e, f) : Q ? new WarteSlot(e, nurTon) : new Slot(e);
+  };
 
   function restzeit() {
     const a = S.aktiv;
@@ -611,12 +650,12 @@
     const alt = S.aktiv;
     if (alt && alt.e.id !== e.id) stampTrackWechsel(alt);
     if (S.vor?.e.eid === e.eid) { S.aktiv = S.vor; S.vor = null; }
-    else if (alt?.video && alt.e.id === e.id && !alt.fremd && (!alt.lokal || lokalDatei(e)?.datei === alt.lokal)) { alt.e = e; alt.video.currentTime = e.von; }   // gleiches Video: springen
+    else if (alt?.video && alt.e.id === e.id && !alt.fremd && (!alt.lokal || slotDatei(e)?.datei === alt.lokal)) { alt.e = e; alt.video.currentTime = e.von; }   // gleiches Video: springen
     else S.aktiv = neuerSlot(e);
     if (alt && alt !== S.aktiv) alt.weg();
     neuerDurchlauf(S.aktiv);
     S.aktiv.spielen(); S.spielt = true;
-    if (Q) { const n = naechsterIndex(); if (n !== null) { vorhalten(S.queue[n]); vorhalten(S.queue[(n + 1) % S.queue.length]); } }
+    if (Q) { const n = naechsterIndex(); if (n !== null) for (const x of [S.queue[n], S.queue[(n + 1) % S.queue.length]]) { vorhalten(x); vorhaltenVideo(x); } }
     vorladen(); speichern(); render();
   }
   function weiterSchalten() {
@@ -1204,6 +1243,7 @@
   const vizDaten = new Uint8Array(32);
   (function zeichnen() {
     balken();
+    if (Q) return;   // Handy: eigene Oberfläche (phone.js), die Desktop-Anzeige ist unsichtbar → kein Bild pro Frame
     if (analyser && ui.viz && S.spielt) {
       analyser.getByteFrequencyData(vizDaten);
       [...ui.viz.children].forEach((b, i) => { b.style.height = `${Math.round(vizDaten[i + 1] / 255 * 100)}%`; });
@@ -1211,6 +1251,7 @@
     if (USERSCRIPT && ui.schirm) { motorPlatz(); if (S.screen === "viz") screenViz(); }
     requestAnimationFrame(zeichnen);
   })();
+  if (Q) setInterval(balken, 250);                      // hält letzteZeit aktuell (zustand().t)
 
   // Selektor, der dieselbe Zeile nach dem Neuzeichnen wiederfindet
   const zeilenSel = z => z?.dataset?.eid ? `[data-eid="${z.dataset.eid}"]`
@@ -1484,7 +1525,8 @@
         const t = a?.video && a.bereit && !a.werbung && !a.kurzNachWerbung ? a.video.currentTime : letzteZeit?.eid === e?.eid ? letzteZeit.t : e?.von || 0;
         return { queue: S.queue, ix: S.ix, spielt: S.spielt, loop: S.loop, bass: S.bass, tlisten: S.tlisten, stamps: S.stamps,
                  listen: S.listen, listenStatus: S.listenStatus, offen: S.offen, erg: S.erg, suche: S.suche, sucheStatus: S.sucheStatus,
-                 status: S.status, stampAuf: S.stampAuf, t, laedt: !!a && !a.bereit, werbung: !!a?.werbung, lokal: !!a?.lokal };
+                 status: S.status, stampAuf: S.stampAuf, t, laedt: !!a && !a.bereit, werbung: !!a?.werbung, lokal: !!a?.lokal,
+                 videoEl: a?.istVideo && a.el ? a.el : null, videoWartet: !!(a?.istVideo && a.warte) };
       },
       analyser: () => analyser,
       istLokal: v => { const f = lokalDatei({ von: 0, bis: 0, len: 0, ...v }); return !!f && !f.cache; },
@@ -1517,6 +1559,19 @@
       spulen(t) {
         const a = S.aktiv; if (!a?.video || !a.bereit || a.werbung) return;
         a.video.currentTime = Math.max(a.e.von, Math.min(a.e.bis - 0.5, t)); letzteZeit = { eid: a.e.eid, t: a.video.currentTime };
+      },
+      // Videomodus: Eintrag i (sonst der laufende) Video ↔ nur Ton. Läuft er gerade, geht es an derselben Stelle weiter.
+      videoUmschalten(i = S.ix) {
+        const e = S.queue[i]; if (!e) return;
+        if (e.video) delete e.video; else e.video = true;
+        if (i === S.ix && S.aktiv && !S.aktiv.fremd) {
+          const a = S.aktiv, t = a.video && a.bereit && !a.werbung ? a.video.currentTime : letzteZeit?.eid === e.eid ? letzteZeit.t : e.von;
+          const neu = neuerSlot(e); neu.ab = t;
+          S.aktiv = neu; a.weg();
+          if (S.spielt) neu.spielen();
+        } else if (S.vor?.e.eid === e.eid) { S.vor.weg(); S.vor = null; vorladen(); }
+        vorhaltenVideo(e);
+        speichern(); render();
       },
       loop: () => loopUmschalten(), bass: () => bassUmschalten(), stamp: () => stampUmschalten(),
       fav(v) {

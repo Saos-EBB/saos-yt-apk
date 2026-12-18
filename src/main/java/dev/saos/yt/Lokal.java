@@ -50,6 +50,30 @@ final class Lokal {
         return d;
     }
 
+    /** Videos (Videomodus): eigener Unterordner des Zwischenspeichers, „Titel [ID].mp4“, max. VIDEO_MAX. */
+    static final long VIDEO_MAX = 1536L << 20;
+
+    static File videoOrdner(Context c) {
+        File d = new File(cacheOrdner(c), "video");
+        //noinspection ResultOfMethodCallIgnored
+        d.mkdirs();
+        return d;
+    }
+
+    static synchronized void aufraeumenVideo(Context c, String schonen) {
+        File[] fs = videoOrdner(c).listFiles(Lokal::istTrack);
+        if (fs == null) return;
+        long summe = 0;
+        for (File f : fs) summe += f.length();
+        Arrays.sort(fs, (a, b) -> Long.compare(a.lastModified(), b.lastModified()));
+        for (File f : fs) {
+            if (summe <= VIDEO_MAX) break;
+            if (f.getName().equals(schonen)) continue;
+            long l = f.length();
+            if (f.delete()) summe -= l;
+        }
+    }
+
     /** Älteste (zuletzt gespielt = lastModified) löschen, bis der Cache unter CACHE_MAX liegt; schonen bleibt. */
     static synchronized void aufraeumen(Context c, String schonen) {
         File[] fs = cacheOrdner(c).listFiles(Lokal::istTrack);
@@ -90,7 +114,10 @@ final class Lokal {
                 cache.put(f.getName());
                 if (alt.has(f.getName())) laengen.put(f.getName(), alt.getDouble(f.getName()));
             }
-            j.put("dateien", dateien).put("cache", cache).put("laengen", laengen);
+            JSONArray videos = new JSONArray();
+            File[] vs = videoOrdner(c).listFiles(Lokal::istTrack);
+            if (vs != null) for (File f : vs) videos.put(f.getName());
+            j.put("dateien", dateien).put("cache", cache).put("videos", videos).put("laengen", laengen);
         } catch (Exception e) {
             throw new IOException(e);
         }
@@ -146,6 +173,14 @@ final class Lokal {
                 f.setLastModified(System.currentTimeMillis());          // für das Aufräumen: zuletzt gespielt
                 return datei(f, mime(name), kopf);
             }
+            if (pfad.startsWith("video/")) {
+                String name = Uri.decode(pfad.substring(6));
+                File f = new File(videoOrdner(c), name);
+                if (name.contains("/") || !istTrack(f)) return fehlt();
+                //noinspection ResultOfMethodCallIgnored
+                f.setLastModified(System.currentTimeMillis());
+                return datei(f, "video/mp4", kopf);
+            }
             if (pfad.startsWith("font/") && pfad.matches("font/JetBrainsMono-\\w+\\.otf")) {
                 WebResourceResponse r = new WebResourceResponse("font/otf", null, c.getAssets().open("fonts/" + pfad.substring(5)));
                 Map<String, String> h = new HashMap<>();
@@ -187,10 +222,13 @@ final class Lokal {
             h.put("Content-Range", "bytes " + a + "-" + b + "/" + len);
         }
         h.put("Content-Length", String.valueOf(b - a + 1));
-        InputStream in = new FileInputStream(f);
-        long rest = a;
-        while (rest > 0) { long n = in.skip(rest); if (n <= 0) break; rest -= n; }
-        return new WebResourceResponse(mime, null, teil ? 206 : 200, teil ? "Partial Content" : "OK", h, begrenzt(in, b - a + 1));
+        // WebView springt bei „bytes=N-…“ selbst an N (überspringt im Strom): dann ab Dateianfang liefern, sonst
+        // wird doppelt übersprungen und alles hinter der Dateimitte scheitert (Video mit moov am Ende lädt nie).
+        boolean webviewSpringt = teil && !m.group(1).isEmpty();
+        FileInputStream in = new FileInputStream(f);
+        if (!webviewSpringt) in.getChannel().position(a);
+        return new WebResourceResponse(mime, null, teil ? 206 : 200, teil ? "Partial Content" : "OK", h,
+                begrenzt(in, webviewSpringt ? b + 1 : b - a + 1));
     }
 
     private static InputStream begrenzt(InputStream in, long n) {
@@ -203,6 +241,8 @@ final class Lokal {
                 if (x > 0) rest -= x;
                 return x;
             }
+            // WebView leitet daraus einen eigenen Content-Length ab; 0 (Standard) widerspricht unserem → Chromium bricht ab
+            @Override public int available() { return (int) Math.min(rest, Integer.MAX_VALUE); }
             @Override public void close() throws IOException { in.close(); }
         };
     }
