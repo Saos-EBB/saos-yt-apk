@@ -37,6 +37,12 @@
   const fmt = s => { s = Math.max(0, Math.floor(s || 0)); const hh = Math.floor(s / 3600), mm = Math.floor(s / 60) % 60, ss = s % 60;
     return hh ? `${hh}:${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}` : `${mm}:${String(ss).padStart(2, "0")}`; };
   const dauer = v => (v.bis || v.len || 0) - (v.von || 0);
+  // „Interpret - Titel“, wenn der Interpret ohnehin als Kanal darunter steht: nur den Titel zeigen
+  const titel = v => {
+    const t = v?.t || "", k = (v?.k || "").trim();
+    if (k) for (const tr of [" - ", " – ", " — "]) if (t.toLowerCase().startsWith(k.toLowerCase() + tr)) return t.slice(k.length + tr.length);
+    return t;
+  };
   const farbe = id => { let x = 0; for (const c of id || "") x = (x * 31 + c.charCodeAt(0)) >>> 0; return x % 5; };
   const cover = (v, klasse = "cover") => {
     const el = h(`div.${klasse}.c${farbe(v?.id)}`);
@@ -85,7 +91,7 @@
   const toast = h("div.toast");
   // Steuerbereich „Plattenteller“ (mockups/unten4.html, Variante 3):
   // Titelzeile mit EQ ↓ ♥ · Modus · großer Ring, der halb vom unteren Rand ins Bild ragt, ▶ in seiner Mitte · ⏮ ⏭ seitlich
-  const tT1 = h("span.tt1"), tT2 = h("span.tt2"), tZeit = h("span.mono.tzeit");
+  const tT1 = h("span.tt1", {}, h("span.lauf")), tT2 = h("span.tt2"), tZeit = h("span.mono.tzeit");
   const tTitel = h("button.ttitel", { onclick: () => zeige("jetzt") }, tT1, h("span.tzeile", {}, tT2, tZeit));
   const kVid = knopf("video", "video an/aus", () => A.videoUmschalten(), ".rb");
   const kEQ = knopf("eq", "bass an/aus", () => A.bass(), ".rb");
@@ -142,8 +148,8 @@
   function element(v, ctx = {}, karte = false) {
     const bereichAnders = ctx.queue !== undefined && (v.von > 0.5 || (v.len && v.bis < v.len - 0.5));
     const el = karte
-      ? h("div.karte.ziel", {}, cover(v, "bild"), h("div.kt", {}, v.t), h("div.kk", {}, v.k || ""))
-      : h("div.zeile.ziel", {}, cover(v), h("div.txt", {}, h("div.t", {}, v.t),
+      ? h("div.karte.ziel", {}, cover(v, "bild"), h("div.kt", {}, titel(v)), h("div.kk", {}, v.k || ""))
+      : h("div.zeile.ziel", {}, cover(v), h("div.txt", {}, h("div.t", {}, titel(v)),
           h("div.k", {}, v.k ? `${v.k} · ` : "", h("span.mono", {}, bereichAnders ? `${fmt(v.von)}–${fmt(v.bis)}` : fmt(dauer(v))))),
           A.istFav(v) ? h("span.fav", {}, "♥") : null,
           A.istLokal(v) ? h("span.dl", {}, "↓") : null,
@@ -630,7 +636,7 @@
     if (imFeld) seite.querySelector(".suchfeld input")?.focus();
     if (mark >= 0) markSetzen(mark, false);
     const e = z.queue[z.ix];
-    tT1.textContent = e ? e.t : "nichts läuft"; tT2.textContent = e ? (e.k || "") : "suchen und tippen";
+    titelSetzen(e ? titel(e) : "nichts läuft"); tT2.textContent = e ? (e.k || "") : "suchen und tippen";
     kEQ.classList.toggle("an", !!z.bass);
     icon(kVid, e?.video ? "videoan" : "video"); kVid.classList.toggle("an", !!e?.video);
     const fav = e && A.istFav(e); icon(kFav, fav ? "favan" : "fav"); kFav.classList.toggle("an", !!fav);
@@ -638,6 +644,32 @@
     root.classList.toggle("stamp-auf", !!z.stampAuf);
     ringAnzeigen();
   }
+  // Titel zu lang: läuft einmal hin und zurück (beim Titelwechsel, dann alle 30 s), 20 Bilder/s per JS.
+  // Eine Dauer-CSS-Animation kostete ~75 % CPU: das WebView setzt dafür 60× pro Sekunde den ganzen Schirm zusammen.
+  let lauf = null, laufUhr = 0, laufNaechst = 0, titelPruefen = false;
+  function titelSetzen(t) {
+    const l = tT1.firstChild;
+    if (l.textContent === t && !titelPruefen) return;
+    titelPruefen = false; l.textContent = t; laufStopp();
+    requestAnimationFrame(() => {
+      const weg = l.scrollWidth - tT1.clientWidth;
+      if (weg > 2) { lauf = { weg: weg + 8 }; laufStart(); }
+    });
+  }
+  function laufStopp() { clearInterval(laufUhr); clearTimeout(laufNaechst); laufUhr = 0; tT1.firstChild.style.transform = ""; }
+  function laufStart() {
+    if (!lauf) return;
+    clearInterval(laufUhr); clearTimeout(laufNaechst);
+    const PAUSE = 1200, V = 0.035, hin = lauf.weg / V, t0 = performance.now(), ende = 2 * PAUSE + 2 * hin + PAUSE;
+    laufUhr = setInterval(() => {
+      if (document.hidden) return;
+      const t = performance.now() - t0;
+      let x = t < PAUSE ? 0 : t < PAUSE + hin ? (t - PAUSE) * V : t < 2 * PAUSE + hin ? lauf.weg : t < ende - PAUSE ? lauf.weg - (t - 2 * PAUSE - hin) * V : 0;
+      tT1.firstChild.style.transform = x ? `translateX(${-Math.round(x)}px)` : "";
+      if (t >= ende) { clearInterval(laufUhr); laufUhr = 0; laufNaechst = setTimeout(laufStart, 30000); }
+    }, 50);
+  }
+  addEventListener("resize", () => { titelPruefen = true; zeichnenBald(); });
   let bald = 0;
   const zeichnenBald = () => { clearTimeout(bald); bald = setTimeout(() => zeichnen(true), 80); };
   setInterval(() => zeichnen(false), 300);
@@ -647,10 +679,30 @@
   // Pro Frame: Zeit, Fortschritt, Ring
   const VERLAUF = ["#ff3b5c", "#ff4fa3", "#a05aff", "#4f7bff"];
   let frei = null;
+  // Bildschleife läuft nur, solange sich etwas bewegt (Finger am Ring, Schwung, Spulen/Bereich-Vorschau). Sonst
+  // weckt sie ein 4-Hz-Takt für Zeit und Fortschritt, und der Ring wird nur neu gemalt, wenn sich sein Bild ändert.
+  // (Vorher: jedes Frame 1050×1050 Canvas → ~190 % CPU im Leerlauf.)
+  let laeuft = false, ringSchl = "";
+  const wecken = () => { if (!laeuft) { laeuft = true; requestAnimationFrame(frame); } };
   function frame(jetzt) {
-    requestAnimationFrame(frame);
+    laeuft = false;
     physik(jetzt || performance.now());
+    if (!document.hidden) malen();
+    if (fliegt || ringZug || zeitZug || vorschau.classList.contains("zeigt")) wecken();
+    else letzterFrame = 0;
+  }
+  setInterval(wecken, 250);
+  // ▶ glüht mit dem Pegel: Schatten fest auf ::after, hier nur dessen Deckkraft (Compositor), 12 Hz statt jedes Frame
+  setInterval(() => {
     if (document.hidden) return;
+    const an = A.analyser?.(), z = Z();
+    let p = 0;
+    if (an && z.spielt) { frei ||= new Uint8Array(an.frequencyBinCount); an.getByteFrequencyData(frei); p = (frei[1] + frei[2] + frei[3]) / 765; }
+    const o = p ? (0.3 + p * 0.7).toFixed(2) : "0";
+    if (kLos.style.getPropertyValue("--pegel") !== o) kLos.style.setProperty("--pegel", o);
+  }, 83);
+  ring.addEventListener("pointerdown", wecken); ring.addEventListener("pointermove", wecken);
+  function malen() {
     const z = Z(), e = z.queue[z.ix];
     const t = e ? z.t : 0, d = e ? Math.max(1, dauer(e)) : 1;
     let anteil = e ? Math.min(1, Math.max(0, (t - e.von) / d)) : 0;
@@ -663,11 +715,16 @@
     }
     vorschauMalen(z);
     videoFrame(z, e, zeig, d);
-    const zt = e ? (z.laedt ? "lädt …" : z.werbung ? "werbung …" : `· ${fmt(zeig * d)} / ${fmt(d)}`) : "";
+    const zt = e ? (z.laedt ? "lädt …" : z.werbung ? "werbung …" : `${fmt(zeig * d)} / ${fmt(d)}`) : "";
     if (tZeit.textContent !== zt) tZeit.textContent = zt;
     // Ring
-    const cv = ringCv, dpr = devicePixelRatio, w = Math.round(cv.clientWidth * dpr), hh = Math.round(cv.clientHeight * dpr);
+    const cv = ringCv, dpr = Math.min(2, devicePixelRatio), w = Math.round(cv.clientWidth * dpr), hh = Math.round(cv.clientHeight * dpr);
     if (!w) return;
+    const nZiele = modus === "spulen" || zeitZug || spulOffen || bearb ? 0 : ziele().length;
+    const schl = [w, hh, drehung.toFixed(4), modus, !!zeitZug, !!spulOffen, bearb ? `${bearb.von}|${bearb.bis}|${bearb.teil}|${bearb.len}` : "",
+      zeig.toFixed(3), anteil.toFixed(3), mark, nZiele].join(",");
+    if (schl === ringSchl) return;
+    ringSchl = schl;
     if (cv.width !== w || cv.height !== hh) { cv.width = w; cv.height = hh; }
     const g = cv.getContext("2d"), cx = w / 2, cy = hh / 2, band = 30 * dpr, r = Math.min(w, hh) / 2 - band / 2 - 2 * dpr;
     const OBEN = -Math.PI / 2;
@@ -698,19 +755,12 @@
     } else {
       g.lineWidth = 4 * dpr; g.beginPath(); g.arc(cx, cy, r - band / 2 - 6 * dpr, LINKS, LINKS + Math.max(0.01, anteil) * Math.PI); g.stroke();
       // Griff: wo die Markierung in der Liste steht (links = Anfang, rechts = Ende)
-      const n = ziele().length;
+      const n = nZiele;
       const a = LINKS + (mark >= 0 && n > 1 ? mark / (n - 1) : 0.5) * Math.PI;
       g.fillStyle = mark >= 0 ? "#ececf1" : "#5a5a68"; g.beginPath(); g.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 9 * dpr, 0, 2 * Math.PI); g.fill();
     }
-    // Pegel: ▶ glüht mit
-    const an = A.analyser?.();
-    if (an && z.spielt) {
-      frei ||= new Uint8Array(an.frequencyBinCount); an.getByteFrequencyData(frei);
-      const p = (frei[1] + frei[2] + frei[3]) / 765;
-      kLos.style.boxShadow = `0 0 ${Math.round(8 + p * 40)}px rgba(160,90,255,${(0.25 + p * 0.5).toFixed(2)})`;
-    } else kLos.style.boxShadow = "";
   }
-  requestAnimationFrame(frame);
+  wecken();
 
   // Meldungen von app.js als Toast
   let letzte = "";
@@ -756,7 +806,8 @@
     if (!an) return;
     if (el && el.parentNode !== vidHalter) vidHalter.replaceChildren(el);
     else if (!el && vidHalter.firstChild) vidHalter.replaceChildren();
-    const txt = el ? "" : z.videoWartet ? "video lädt …" : "nur ton";
+    const pz = videoProzent.id === e?.id ? ` ${Math.round(videoProzent.p * 100)} %` : "";
+    const txt = el ? "" : z.videoWartet ? `video lädt …${pz}` : "nur ton";
     if (vidLaedt.textContent !== txt) {
       vidLaedt.textContent = txt;
       vidBox.style.setProperty("--poster", e ? `url(https://i.ytimg.com/vi/${e.id}/hqdefault.jpg)` : "none");
@@ -791,8 +842,11 @@
   }, true);
   // Hochkant: Tippen aufs Bild = play/pause
   vidHalter.addEventListener("click", () => { if (!root.classList.contains("kino")) { A.playPause(); zeichnenBald(); } });
+  const videoProzent = { id: null, p: 0 };
   window.addEventListener("message", ev => {
-    if (ev.source !== window || ev.data?.saosBass !== "antwort" || typeof ev.data.pip !== "boolean") return;
+    if (ev.source !== window || ev.data?.saosBass !== "antwort") return;
+    if (ev.data.videofortschritt) { videoProzent.id = ev.data.videofortschritt; videoProzent.p = +ev.data.p || 0; return; }
+    if (typeof ev.data.pip !== "boolean") return;
     imPip = ev.data.pip; root.classList.toggle("pip", imPip);
   });
 

@@ -224,3 +224,11 @@ body.phone #motor { width: 160px; height: 90px; }
 #d.pip > :not(.vid) { display: none !important; }
 #d.pip .vid { position: fixed; inset: 0; max-height: none; aspect-ratio: auto; }
 #d.pip .vidleiste, #d.pip .vidbalken { display: none; }
+
+/* ▶-Glühen: fester Schatten, phone.js setzt nur --pegel (Deckkraft) → kein Neuzeichnen pro Frame */
+.los::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; box-shadow: 0 0 44px rgba(160,90,255,.85);
+              opacity: var(--pegel, 0); will-change: opacity; }
+
+/* Titel-Lauf: phone.js schiebt .lauf per transform, wenn der Titel nicht passt */
+.tt1 .lauf { display: inline-block; white-space: nowrap; }
+.tt2:not(:empty) + .tzeit::before { content: "· "; }

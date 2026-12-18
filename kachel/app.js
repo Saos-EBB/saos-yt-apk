@@ -1243,6 +1243,7 @@
   const vizDaten = new Uint8Array(32);
   (function zeichnen() {
     balken();
+    if (Q) return;   // Handy: eigene Oberfläche (phone.js), die Desktop-Anzeige ist unsichtbar → kein Bild pro Frame
     if (analyser && ui.viz && S.spielt) {
       analyser.getByteFrequencyData(vizDaten);
       [...ui.viz.children].forEach((b, i) => { b.style.height = `${Math.round(vizDaten[i + 1] / 255 * 100)}%`; });
@@ -1250,6 +1251,7 @@
     if (USERSCRIPT && ui.schirm) { motorPlatz(); if (S.screen === "viz") screenViz(); }
     requestAnimationFrame(zeichnen);
   })();
+  if (Q) setInterval(balken, 250);                      // hält letzteZeit aktuell (zustand().t)
 
   // Selektor, der dieselbe Zeile nach dem Neuzeichnen wiederfindet
   const zeilenSel = z => z?.dataset?.eid ? `[data-eid="${z.dataset.eid}"]`

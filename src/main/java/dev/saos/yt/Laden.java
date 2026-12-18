@@ -150,7 +150,13 @@ final class Laden {
                 final IOException[] fehler = new IOException[1];
                 Thread t = new Thread(() -> { try { holen(tonF.getContent(), ta); } catch (IOException e) { fehler[0] = e; } });
                 t.start();
-                holen(bild.getContent(), tv);
+                final long[] zuletzt = {0};
+                holen(bild.getContent(), tv, (pos, gesamt) -> {         // Fortschritt fürs „video lädt … 42 %“
+                    long jetzt = System.currentTimeMillis();
+                    if (gesamt <= 0 || jetzt - zuletzt[0] < 400) return;
+                    zuletzt[0] = jetzt;
+                    try { MainActivity.anSeite(new JSONObject().put("videofortschritt", id).put("p", (double) pos / gesamt)); } catch (Exception ignored) { }
+                });
                 t.join();
                 if (fehler[0] != null) throw fehler[0];
                 muxen(tv, ta, teil);
@@ -267,8 +273,12 @@ final class Laden {
         return s.length() > 150 ? s.substring(0, 150).trim() : s;
     }
 
+    interface Fortschritt { void melden(long pos, long gesamt); }
+
+    private static void holen(String url, File ziel) throws IOException { holen(url, ziel, null); }
+
     /** In Stücken per Range laden, bis der Server das Ende meldet. */
-    private static void holen(String url, File ziel) throws IOException {
+    private static void holen(String url, File ziel, Fortschritt fortschritt) throws IOException {
         long pos = 0, gesamt = -1;
         byte[] puffer = new byte[65536];
         try (OutputStream o = new FileOutputStream(ziel)) {
@@ -285,7 +295,7 @@ final class Laden {
                 else if (cr != null && cr.contains("/") && !cr.endsWith("*")) gesamt = Long.parseLong(cr.substring(cr.indexOf('/') + 1));
                 long vorher = pos;
                 try (InputStream in = h.getInputStream()) {
-                    for (int n; (n = in.read(puffer)) > 0; ) { o.write(puffer, 0, n); pos += n; }
+                    for (int n; (n = in.read(puffer)) > 0; ) { o.write(puffer, 0, n); pos += n; if (fortschritt != null) fortschritt.melden(pos, gesamt); }
                 } finally { h.disconnect(); }
                 if (code == 200 || pos == vorher) break;
                 if (gesamt < 0) gesamt = pos;    // Server ohne Gesamtlänge: nicht endlos weiterfragen
