@@ -72,8 +72,9 @@
   const icon = (el, n) => { if (el.dataset.icon === n) return; el.dataset.icon = n; el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`; };
   const meldung = t => P.senden?.({ cmd: "notiz", text: t });
   const Z = () => A.zustand();
-  let tickZeit = 0;
-  const tick = () => { const t = Date.now(); if (t - tickZeit > 28) { tickZeit = t; navigator.vibrate?.(4); } };
+  // Haptik + Klick-Ton: phone/haptik.js (Takt, Stärke, Ton); tick = kleine Rückmeldung außerhalb des Rings
+  const fuehl = (art, s) => window.saosHaptik?.fuehl(art, s);
+  const tick = () => fuehl("tipp");
 
   // ---------- Gerüst ----------
   const knopf = (ic, label, f, klasse = "") => { const b = h(`button${klasse}`, { "aria-label": label, onclick: () => { f(); zeichnenBald(); } }); icon(b, ic); return b; };
@@ -268,20 +269,21 @@
     if (ri < 0 || ri >= REITER.length) return false;
     reiterSetzen(REITER[ri]);
     const m = ziele().length; if (m) markSetzen(s > 0 ? 0 : m - 1);
-    return true;
+    return 2;                                                        // 2 = Reiter gewechselt (eigene Haptik)
   }
   function drehen(d) {
     drehung += d; rest += d;
     while (Math.abs(rest) >= SCHRITT) {
       const s = Math.sign(rest); rest -= s * SCHRITT;
-      if (schritt(s)) tick();
-      else { rest = 0; schwung = 0; navigator.vibrate?.(18); break; }
+      const w = schritt(s);
+      if (w) fuehl(w === 2 ? "reiter" : "raste");
+      else { rest = 0; schwung = 0; fuehl("anschlag"); break; }
     }
   }
   function einrasten() { drehung = Math.round(drehung / SCHRITT) * SCHRITT; rest = 0; }
   function modusWechsel() {
     modus = MODI[(MODI.indexOf(modus) + 1) % MODI.length];
-    tick();
+    fuehl("modus");
     if (modus === "queue") { reiterSetzen("queue"); setTimeout(() => markSetzen(Z().ix), 80); }
     if (modus === "spulen") markWeg();
     ringAnzeigen();
@@ -371,14 +373,14 @@
     zeitZug.wert = Math.min(hi, Math.max(lo, alt + (d / SCHRITT) * basis * schnell));
     if (bearb) bearb[bearb.teil] = zeitZug.wert;
     drehung += d; zeitRest += d;
-    if (Math.abs(zeitRest) >= SCHRITT) { zeitRest = 0; if (zeitZug.wert !== alt) tick(); else navigator.vibrate?.(18); }
+    if (Math.abs(zeitRest) >= SCHRITT) { zeitRest = 0; if (zeitZug.wert !== alt) fuehl("zeit"); else fuehl("anschlag"); }
   }
   function zeitFertig() {
     const w = Math.round(zeitZug.wert), e = zeitZug.e; zeitZug = null; einrasten();
     if (bearb) { A.spulen(bearb.teil === "von" ? w : Math.max(bearb.von, w - 4)); ringAnzeigen(); return; }   // anhören, wo man ist
     spulOffen = { eid: e.eid, wert: w }; ringAnzeigen();          // springen erst mit GO
   }
-  function spulGo() { const w = spulOffen.wert; spulOffen = null; A.spulen(w); tick(); vorschauZu(500); ringAnzeigen(); }
+  function spulGo() { const w = spulOffen.wert; spulOffen = null; A.spulen(w); fuehl("ok"); vorschauZu(500); ringAnzeigen(); }
   function spulWeg() { spulOffen = null; vorschauZu(); ringAnzeigen(); }
   // bereich immer am laufenden Titel (damit man hört, wo man ist). Während des Einstellens spielt der ganze Titel.
   function bereichStart() {
@@ -399,9 +401,9 @@
   }
   const gleicherTitel = (e, v) => e.id === v.id && (e.von || 0) === (v.von || 0);
   function bereichWeiter() {
-    if (bearb.teil === "von") { bearb.teil = "bis"; A.spulen(Math.max(bearb.von, bearb.bis - 4)); tick(); ringAnzeigen(); return; }
+    if (bearb.teil === "von") { bearb.teil = "bis"; A.spulen(Math.max(bearb.von, bearb.bis - 4)); fuehl("modus"); ringAnzeigen(); return; }
     const b = bearb; bearb = null;
-    A.bereich(b.eid, Math.round(b.von), Math.round(b.bis)); A.spulen(Math.round(b.von));
+    A.bereich(b.eid, Math.round(b.von), Math.round(b.bis)); A.spulen(Math.round(b.von)); fuehl("ok");
     meldung(`bereich ${fmt(b.von)} → ${fmt(b.bis)} gespeichert`);
     vorschauZu(600); ringAnzeigen(); zeichnenBald();
   }
@@ -445,13 +447,13 @@
     const dt = Math.min(50, jetzt - (letzterFrame || jetzt)); letzterFrame = jetzt;
     if (!fliegt) return;
     if (document.hidden || modus === "spulen") { schwung = 0; }
-    if (Math.abs(schwung) < MIN_SCHWUNG) { schwung = 0; fliegt = false; einrasten(); return; }
+    if (Math.abs(schwung) < MIN_SCHWUNG) { schwung = 0; fliegt = false; einrasten(); fuehl("rasten"); return; }
     drehen(schwung * dt);
     schwung *= Math.pow(REIBUNG, dt);
   }
   // ▶: tippen = Markiertes auslösen bzw. play/pause, lange = Menü
   let losUhr = null, losLang = false;
-  kLos.addEventListener("pointerdown", () => { losLang = false; losUhr = setTimeout(() => { losLang = true; tick(); if (bearb) { bereichMenue(); return; } if (spulOffen) { spulWeg(); return; } const m = markZiel(); m ? menueZu(m) : hauptMenue(); }, 450); });
+  kLos.addEventListener("pointerdown", () => { losLang = false; losUhr = setTimeout(() => { losLang = true; fuehl("lang"); if (bearb) { bereichMenue(); return; } if (spulOffen) { spulWeg(); return; } const m = markZiel(); m ? menueZu(m) : hauptMenue(); }, 450); });
   kLos.addEventListener("pointerup", () => {
     clearTimeout(losUhr); if (losLang) return;
     if (bearb) { bereichWeiter(); return; }
@@ -512,6 +514,8 @@
       punkt(`⟲  loop: ${z.loop} → ${{ aus: "eintrag", eintrag: "queue", queue: "aus" }[z.loop]}`, () => A.loop()),
       punkt("≡  queue als tile-liste", () => A.queueAlsListe()),
       punkt("↓  queue laden + in favs", () => A.queueLaden()),
+      window.saosHaptik ? punkt(`♪  ring-ton: ${window.saosHaptik.ton ? "an → aus" : "aus → an"}`, () => { window.saosHaptik.ton = !window.saosHaptik.ton; }) : null,
+      window.saosHaptik ? punkt(`≋  ring-haptik: ${window.saosHaptik.fuehlen ? "an → aus" : "aus → an"}`, () => { window.saosHaptik.fuehlen = !window.saosHaptik.fuehlen; }) : null,
       punkt("↺  neu laden", () => location.reload()),
       h("div.bnotiz.mono", {}, "downloads: Android/data/dev.saos.yt/files/Music/YT"));
   }
