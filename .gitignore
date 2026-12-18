@@ -3,3 +3,6 @@
 /local.properties
 *.apk
 .claude/*.state
+.classpath
+.project
+.settings/

@@ -88,6 +88,11 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(false);
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
+        // Google-Cookie-Hinweis („Bevor Sie zu YouTube weitergehen“) vorab beantworten: „alle ablehnen“ (SOCS=CAI).
+        // Sonst liegt der Dialog unsichtbar im /watch-iframe und YouTube pausiert den Player alle 100 ms → Aussetzer beim Streamen.
+        String kekse = CookieManager.getInstance().getCookie("https://www.youtube.com");
+        if (kekse == null || !kekse.contains("SOCS="))
+            CookieManager.getInstance().setCookie("https://www.youtube.com", "SOCS=CAI; Domain=.youtube.com; Path=/; Max-Age=34560000; Secure; SameSite=Lax");
         web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
 
         if (WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) {
