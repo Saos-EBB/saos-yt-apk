@@ -62,7 +62,6 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         jetzt = this;
-        WebView.setWebContentsDebuggingEnabled(true);   // TEST – vor der fertigen APK raus
         audio = getSystemService(AudioManager.class);
         web = new SaosWebView(this);
         web.setBackgroundColor(Color.parseColor("#0b0b0d"));
