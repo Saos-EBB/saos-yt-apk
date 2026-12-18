@@ -104,6 +104,8 @@ Without this setup everything else works, only the sync button fails.
 Requirements: Android SDK (`ANDROID_HOME`, default `~/Android/Sdk`), Java 17. The release build is signed with the
 debug keystore (`~/.android/debug.keystore`) so updates install over the previous version. minSdk 28 (Android 9),
 targetSdk 36. JetBrains Mono is bundled if installed on the build machine, otherwise the system monospace font is used.
+WebView debugging is off in the APK. For Chrome DevTools over adb during development, add
+`WebView.setWebContentsDebuggingEnabled(true);` at the start of `MainActivity.onCreate` and remove it before a release.
 
 ### Project layout
 
@@ -113,7 +115,7 @@ targetSdk 36. JetBrains Mono is bundled if installed on the build machine, other
 | `src/main/assets/phone/` | Phone UI `phone.js` / `phone.css`, ring feel `haptik.js`, playlist sync `listen.js`, ad removal `werbefrei.js`, bridge + bass + error capture `vorher.js` |
 | `kachel/` | `app.js` / `app.css` shared with the desktop tile (queue, favs, timestamps, loop, bass, player) |
 | `mockups/` | HTML design draft of the video mode (older drafts are in the git history) |
-| `docs/screenshots/` | Screenshots for this README |
+| `docs/` | `build-log.md` (why each step was done, what was left out), `screenshots/` for this README |
 
 `kachel/` is a copy of the desktop tile's files. `app.js` is shared between desktop and phone; phone-only parts hook in
 via `window.saosYtQuelle` and do not affect the desktop. Update the copy with `./kachel-holen [source folder]`.
@@ -190,7 +192,9 @@ Ohne diese Einrichtung geht alles andere, nur der Sync-Knopf schlägt fehl.
 Voraussetzungen: Android SDK (`ANDROID_HOME`, sonst `~/Android/Sdk`), Java 17. Der Release-Build wird mit dem
 Debug-Keystore (`~/.android/debug.keystore`) signiert, damit Updates über die alte Version gehen. minSdk 28
 (Android 9), targetSdk 36. JetBrains Mono kommt mit, wenn sie auf dem Build-Rechner installiert ist, sonst nimmt die
-App die System-Monoschrift.
+App die System-Monoschrift. Das WebView-Debugging ist in der APK aus. Für Chrome-DevTools über adb beim Entwickeln
+`WebView.setWebContentsDebuggingEnabled(true);` an den Anfang von `MainActivity.onCreate` setzen und vor einem Release
+wieder rausnehmen.
 
 ### Projektaufbau
 
@@ -200,7 +204,7 @@ App die System-Monoschrift.
 | `src/main/assets/phone/` | Handy-Oberfläche `phone.js` / `phone.css`, Ring-Gefühl `haptik.js`, Playlist-Sync `listen.js`, Werbung raus `werbefrei.js`, Brücke + Bass + Fehler abfangen `vorher.js` |
 | `kachel/` | `app.js` / `app.css`, gemeinsam mit der Desktop-Kachel (Queue, Favs, Timestamps, Loop, Bass, Player) |
 | `mockups/` | HTML-Entwurf des Videomodus (ältere Entwürfe im Git-Verlauf) |
-| `docs/screenshots/` | Screenshots für diese README |
+| `docs/` | `build-log.md` (warum es jeden Step gab, was weggelassen wurde), `screenshots/` für diese README |
 
 `kachel/` ist eine Kopie der Dateien der Desktop-Kachel. `app.js` ist Desktop und Handy gemeinsam; Handy-Teile hängen an
 `window.saosYtQuelle` und stören den Desktop nicht. Nachziehen mit `./kachel-holen [Quellordner]`.

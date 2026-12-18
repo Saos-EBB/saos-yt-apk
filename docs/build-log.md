@@ -1,5 +1,9 @@
 # Build-Log
 
+## 2026-12-18 — chore(readme): Debug-Hinweis und docs/
+**Was:** README (en/de) sagt jetzt, dass das WebView-Debugging in der APK aus ist und wie man es zum Entwickeln einschaltet; `docs/` mit build-log.md im Projektaufbau.
+**Nicht gebaut:** keine neuen Abschnitte.
+
 ## 2026-12-18 — chore(repo): Aufräumen
 **Was:** Auf Kevins Auswahl gelöscht: Mockups redesign/skizze/ring2/unten4 (umgesetzt oder verworfen, bleiben im Git-Verlauf; video.html bleibt), Eclipse-Reste (.classpath, .project, .settings/), Worktree + Branch des Haptik-Agenten (schon gemergt). Verweise darauf in phone.js und README angepasst.
 **Nicht gebaut:** —
