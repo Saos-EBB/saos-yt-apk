@@ -1,14 +1,14 @@
 // SAOS YT am Handy – Oberfläche nach Kevins Skizze (mockups/skizze.html) über app.js.
 // app.js läuft unsichtbar weiter (Wiedergabe, Queue, Listen, Downloads); bedient wird es über window.saosYtApi.
 //
-// Aufbau: oben Menü-Knopf + Suche · Mitte Anzeige (Bibliothek, Liste, Suche, Queue, jetzt läuft) · Track-Leiste
-// (Titel, ⏸, Fortschritt, Zeit) · unten Steuerbereich: EQ, ↓ ♥, ⏮ ⏭ und der runde Steuerring mit ▶ in der Mitte.
-// Startansicht = Bibliothek mit Reitern favs · queue · downloads · listen (mockups/ring2.html, Variante B).
+// Aufbau: oben Menü-Knopf + Suche · bei Video das Bild (mockups/video.html, A) · Mitte Anzeige (Bibliothek, Liste, Suche,
+// Queue, jetzt läuft) · unten „Plattenteller“ (mockups/unten4.html, 3): Titelzeile mit Zeit und ▣ EQ ↓ ♥, ⏮ ⏭ seitlich,
+// großer Ring mit ▶ in der Mitte. Startansicht = Bibliothek mit Reitern favs · queue · downloads · listen (ring2.html, B).
 // Der Daumen bleibt unten (außer zum Tippen von Text):
 //   Ring drehen      = Markierung durch das Angezeigte bewegen (Modus „wählen“/„queue“) bzw. spulen (Modus „spulen“)
 //   Ring antippen    = Modus wechseln: wählen → spulen → queue · schnell drehen = Schwung, läuft nach
 //   ▶ tippen         = Markiertes spielen/öffnen, ohne Markierung play/pause · ▶ lange = Menü zum Markierten
-//   ↓ ♥              = aufs Markierte, sonst auf den laufenden Titel
+//   ↓ ♥              = aufs Markierte, sonst auf den laufenden Titel · ▣ = laufenden Titel als Video / nur Ton
 // Titel direkt: tippen = spielen · → wischen = als nächstes · ← wischen = ♥ · lange drücken = Menü (Queue: ziehen = verschieben)
 (() => {
   "use strict";
