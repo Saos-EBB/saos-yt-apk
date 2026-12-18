@@ -155,6 +155,7 @@ public class MainActivity extends Activity {
                 + "  const d = document.documentElement.dataset; d.saosYtExt = '1'; d.saosYtLokal = 'https://www.youtube.com/__saos/';\n"
                 + "  const st = document.createElement('style'); st.textContent = " + JSONObject.quote(css) + "; document.head.append(st);\n"
                 + lesen("yt-skin/app.js") + "\n"
+                + lesen("phone/haptik.js") + "\n"
                 + lesen("phone/phone.js") + "\n"
                 + "};\n"
                 + "if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', los, { once: true }); else los();\n"
@@ -192,6 +193,9 @@ public class MainActivity extends Activity {
                     break;
                 case "sync":
                     Konto.token(this);
+                    break;
+                case "haptik":
+                    Haptik.spueren(web, m.optString("art"), m.optDouble("s", 0.5));
                     break;
                 case "zustand":
                     Wiedergabe.zustand(this, m.optBoolean("spielt"), m.optString("titel"), m.optString("kanal"),
