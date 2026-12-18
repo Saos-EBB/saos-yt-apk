@@ -1,5 +1,9 @@
 # Build-Log
 
+## 2026-12-18 — chore(release): fertige APK
+**Was:** saos-yt.apk ohne WebView-Debugging gebaut und installiert (kein DevTools-Socket mehr, App startet und zeichnet). Die Debug-Zeile war nur lokal, nie im Git.
+**Nicht gebaut:** kein eigener Release-Keystore (bleibt Debug-Keystore, damit Updates über die alte Version gehen).
+
 ## 2026-12-18 — chore(readme): Debug-Hinweis und docs/
 **Was:** README (en/de) sagt jetzt, dass das WebView-Debugging in der APK aus ist und wie man es zum Entwickeln einschaltet; `docs/` mit build-log.md im Projektaufbau.
 **Nicht gebaut:** keine neuen Abschnitte.
