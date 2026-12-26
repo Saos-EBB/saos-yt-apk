@@ -28,6 +28,7 @@ Mit Claude Code als Helfer gebaut. Ich entscheide, prüfe und teste.
 - **Loop:** aus, Eintrag, Queue.
 - **Bass-EQ:** Low-Shelf +9 dB bei 100 Hz (WebAudio).
 - **Steuerung auf Sperrbildschirm und in der Benachrichtigung**, Kopfhörer-/Bluetooth-Tasten, Wiedergabe läuft bei ausgeschaltetem Bildschirm weiter (Vordergrund-Dienst).
+- **Spielen auf Zuruf:** Andere Apps schicken einen Suchbegriff (`MEDIA_PLAY_FROM_SEARCH`), der erste Treffer läuft sofort.
 - **Playlist-Sync** mit YouTube auf Knopfdruck. Zum Abspielen braucht es kein Google-Konto.
 - **Haptik und Klick-Ton** am Ring, nach dem Vorbild eines Auswahlrads.
 - **Fehlerlog:** JS-Fehler, fehlgeschlagene Downloads, Sync-Fehler und Abstürze landen in einer lokalen Datei, in der App einsehbar mit Teilen und Leeren.
