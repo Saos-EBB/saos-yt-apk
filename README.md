@@ -28,6 +28,7 @@ Built with Claude Code as a helper. I decide, review and test.
 - **Loop:** off, entry, queue.
 - **Bass EQ:** low shelf +9 dB at 100 Hz (WebAudio).
 - **Lock screen and notification controls**, headset/Bluetooth buttons, playback continues with the screen off (foreground service).
+- **Play on request:** other apps can send a search term (`MEDIA_PLAY_FROM_SEARCH`), the first hit starts right away.
 - **Playlist sync** with YouTube on demand. Playback needs no Google account.
 - **Haptics and click sound** on the ring, modelled on a rotary selector.
 - **Error log:** JS errors, failed downloads, sync errors and crashes go to a local file, viewable in the app with share and clear.

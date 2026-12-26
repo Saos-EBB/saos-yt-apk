@@ -3,6 +3,7 @@ package dev.saos.yt;
 import android.Manifest;
 import android.app.Activity;
 import android.app.PictureInPictureParams;
+import android.app.SearchManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
@@ -17,6 +18,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.MediaStore;
 import android.util.Rational;
 import android.view.View;
 import android.view.WindowInsets;
@@ -79,8 +81,33 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
         audio.registerAudioDeviceCallback(geraete, ui);
-        if (b != null) web.restoreState(b);
+        if (b != null) web.restoreState(b); else sucheMerken(getIntent());
         if (web.getUrl() == null) web.loadUrl(START);
+    }
+
+    // ---------- Spielen auf Zuruf einer anderen App (MEDIA_PLAY_FROM_SEARCH) ----------
+    private String suche;           // wartet, bis die Seite „hallo“ sagt
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        sucheMerken(i);
+        if (suche == null) return;
+        if ("/robots.txt".equals(Uri.parse(String.valueOf(web.getUrl())).getPath())) sucheAbgeben();
+        else web.loadUrl(START);    // Anmeldung oder Captcha offen: zurück zur Oberfläche, die meldet sich mit „hallo“
+    }
+
+    private void sucheMerken(Intent i) {
+        if (!MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH.equals(i.getAction())) return;
+        String q = i.getStringExtra(SearchManager.QUERY);
+        if (q != null && !q.trim().isEmpty()) suche = q.trim().substring(0, Math.min(200, q.trim().length()));
+    }
+
+    private void sucheAbgeben() {
+        String q = suche;
+        if (q == null) return;
+        web.evaluateJavascript("!!(window.saosPhone && saosPhone.sucheSpielen && (saosPhone.sucheSpielen(" + JSONObject.quote(q) + "), true))",
+                r -> { if ("true".equals(r) && q.equals(suche)) suche = null; });
     }
 
     private void einrichten() {
@@ -190,6 +217,7 @@ public class MainActivity extends Activity {
                 case "hallo":
                     kopfhoerer = null;
                     geraeteMelden();
+                    sucheAbgeben();
                     break;
                 case "laden":
                     Laden.starten(getApplicationContext(), m.optString("text"));

@@ -868,6 +868,14 @@
         punkt("leeren", () => P.senden?.({ cmd: "fehlerlogleeren" }), { gefahr: true, zweimal: true, bleibt: true })) : null);
   });
 
+  // Von einer anderen App (MainActivity, MEDIA_PLAY_FROM_SEARCH): suchen und den ersten Treffer spielen
+  P.sucheSpielen = async q => {
+    await A.suchen(q);
+    const v = A.zustand().erg[0];
+    if (v) A.spielen(v); else P.senden?.({ cmd: "notiz", text: `nichts gefunden: ${q}` });
+    zeichnenBald();
+  };
+
   zeichnen(true);
   P.senden?.({ cmd: "hallo" });
 })();
